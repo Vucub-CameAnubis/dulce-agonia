@@ -21,16 +21,23 @@
 
         <div class="nav-group-label">OPERACIÓN Y GERENCIA</div>
         <ul class="nav-list">
+          {% if session.get('user_role') in ['admin'] %}
           <li>
             <a href="{{ url_for('resumen') }}" class="nav-link {% if active_page == 'resumen' %}active{% endif %}">
               <span class="nav-link-left">⊞ Resumen</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('user_role') in ['admin', 'cajero'] %}
           <li>
             <a href="{{ url_for('ventas_pos') }}" class="nav-link {% if active_page == 'ventas' %}active{% endif %}">
               <span class="nav-link-left">🛒 Punto de Venta</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('user_role') in ['admin'] %}
           <li>
             <a href="{{ url_for('sucursales') }}" class="nav-link {% if active_page == 'sucursales' %}active{% endif %}">
               <span class="nav-link-left">🏪 Sucursales</span>
@@ -41,6 +48,9 @@
               <span class="nav-link-left">📊 Reportes</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('user_role') in ['admin', 'panadero'] %}
           <li>
             <a href="{{ url_for('recetas') }}" class="nav-link {% if active_page == 'recetas' %}active{% endif %}">
               <span class="nav-link-left">🥐 Recetas</span>
@@ -51,6 +61,9 @@
               <span class="nav-link-left">📦 Producción</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('user_role') in ['admin'] %}
           <li>
             <a href="{{ url_for('personal') }}" class="nav-link {% if active_page == 'personal' %}active{% endif %}">
               <span class="nav-link-left">👥 Personal</span>
@@ -62,13 +75,14 @@
               <span class="badge-count">4</span>
             </a>
           </li>
+          {% endif %}
         </ul>
 
         <div class="nav-group-label" style="margin-top: 16px;">SISTEMA</div>
         <ul class="nav-list">
           <li>
-            <a href="{{ url_for('login') }}" class="nav-link">
-              <span class="nav-link-left">⚙ Cerrar sesión</span>
+            <a href="{{ url_for('logout') }}" class="nav-link">
+              <span class="nav-link-left">🚪 Cerrar sesión</span>
             </a>
           </li>
         </ul>
@@ -85,10 +99,10 @@
 
         <div class="user-card">
           <div class="user-info">
-            <div class="avatar">AM</div>
+            <div class="avatar">{{ session.get('user_initials', 'AM') }}</div>
             <div>
-              <div style="font-size: 13px; font-weight: 600;">Ana Martínez</div>
-              <div style="font-size: 11px; color: #A5B0AA;">Propietaria</div>
+              <div style="font-size: 13px; font-weight: 600;">{{ session.get('user_name', 'Ana Martínez') }}</div>
+              <div style="font-size: 11px; color: #A5B0AA;">{{ session.get('user_role_label', 'Propietaria') }}</div>
             </div>
           </div>
           <span style="color: #A5B0AA;">›</span>
@@ -101,15 +115,30 @@
       <header class="topbar">
         <div class="search-bar">
           <span>🔍</span>
-          <input type="text" placeholder="Buscar venta, producto o empleado..." />
+          <input type="text" placeholder="Buscar venta, producto o ingrediente..." />
         </div>
         <div class="topbar-actions">
-          <button class="btn btn-outline" style="padding: 8px 12px;">🔔</button>
+          <span style="font-size: 12px; color: var(--text-muted);">
+            Rol: <strong>{{ session.get('user_role', 'Invitado')|capitalize }}</strong>
+          </span>
+          {% if session.get('user_role') in ['admin', 'cajero'] %}
           <a href="{{ url_for('ventas_pos') }}" class="btn btn-primary">+ Nueva venta</a>
+          {% endif %}
         </div>
       </header>
 
       <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div style="padding: 12px 16px; margin-bottom: 20px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+                          background: {% if category == 'warning' %}var(--amber-soft); color: var(--amber-text); border: 1px solid var(--amber-active);{% else %}var(--green-light); color: var(--green-primary);{% endif %}">
+                {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
         {% block content %}{% endblock %}
       </main>
     </div>

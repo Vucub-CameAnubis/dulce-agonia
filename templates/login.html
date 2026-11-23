@@ -19,48 +19,78 @@
       <div class="login-hero">
         <div class="module-tag" style="color: var(--amber-active);">GESTIÓN CON SABOR</div>
         <h1>Cada pieza<br>cuenta.<br>Cada sucursal<br>crece.</h1>
-        <p style="color: #C7D3CC; font-size: 15px;">La operación completa de tu panadería, en un solo lugar.</p>
+        <p style="color: #C7D3CC; font-size: 15px;">La operación completa de tu panadería y punto de venta, en un solo lugar.</p>
       </div>
 
-      <div style="font-size: 12px; color: #8FA097;">Panadería &amp; repostería artesanal</div>
+      <div style="font-size: 12px; color: #8FA097;">Panadería &amp; repostería artesanal · Sistema de Gestión</div>
     </section>
 
     <section class="login-right">
       <div class="login-box">
         <div class="module-tag">BIENVENIDA</div>
         <h2 style="font-size: 32px; margin-bottom: 6px;">Inicia sesión</h2>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px;">
-          Ingresa tus datos para acceder al panel administrativo.
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 20px;">
+          Ingresa tus credenciales para acceder al sistema.
         </p>
 
-        <form action="{{ url_for('resumen') }}" method="get">
+        {% if error %}
+        <div style="background: var(--terracotta-soft); color: var(--terracotta); border: 1px solid var(--terracotta); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; margin-bottom: 18px;">
+          ⚠ {{ error }}
+        </div>
+        {% endif %}
+
+        <form action="{{ url_for('login', next=request.args.get('next')) }}" method="POST">
           <div style="margin-bottom: 16px;">
             <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Correo electrónico</label>
-            <input type="email" class="input-control" value="ana@dulceagonia.mx" required />
+            <input type="email" name="email" id="loginEmail" class="input-control" value="{{ email or 'ana@dulceagonia.mx' }}" required />
           </div>
 
           <div style="margin-bottom: 14px;">
             <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Contraseña</label>
-            <input type="password" class="input-control" value="••••••••••••" required />
+            <input type="password" name="password" id="loginPassword" class="input-control" value="Admin123!" required />
           </div>
 
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size: 12px; margin-bottom: 22px;">
-            <label style="display:flex; align-items:center; gap: 6px;">
-              <input type="checkbox" checked /> Recordarme
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size: 12px; margin-bottom: 20px;">
+            <label style="display:flex; align-items:center; gap: 6px; cursor: pointer;">
+              <input type="checkbox" name="remember" checked /> Recordarme
             </label>
-            <a href="#" style="color: var(--green-primary); font-weight: 600; text-decoration: none;">¿Olvidaste tu contraseña?</a>
+            <span style="color: var(--text-muted); font-size: 11px;">Sesión protegida</span>
           </div>
 
-          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px;">
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px; font-size: 14px;">
             Entrar al sistema ›
           </button>
         </form>
 
-        <p style="text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 16px;">
-          Acceso protegido para personal autorizado.
-        </p>
+        <!-- ACCESOS RÁPIDOS DE PRUEBA -->
+        <div style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border-color);">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase;">
+            Cuentas demostración (un clic):
+          </div>
+          <div style="display:flex; flex-direction:column; gap: 6px;">
+            <button type="button" onclick="cargarCuenta('ana@dulceagonia.mx', 'Admin123!')" class="btn btn-outline" style="font-size: 11px; padding: 6px 10px; justify-content: space-between;">
+              <span>👑 <strong>Ana</strong> (Administradora / Dueña)</span>
+              <span style="color: var(--text-muted);">Admin123!</span>
+            </button>
+            <button type="button" onclick="cargarCuenta('carlos@dulceagonia.mx', 'Caja123!')" class="btn btn-outline" style="font-size: 11px; padding: 6px 10px; justify-content: space-between;">
+              <span>🛒 <strong>Carlos</strong> (Cajero POS)</span>
+              <span style="color: var(--text-muted);">Caja123!</span>
+            </button>
+            <button type="button" onclick="cargarCuenta('elena@dulceagonia.mx', 'Pan123!')" class="btn btn-outline" style="font-size: 11px; padding: 6px 10px; justify-content: space-between;">
+              <span>🥐 <strong>Elena</strong> (Panadería / Producción)</span>
+              <span style="color: var(--text-muted);">Pan123!</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
+
+  <script>
+    function cargarCuenta(email, pass) {
+      document.getElementById('loginEmail').value = email;
+      document.getElementById('loginPassword').value = pass;
+    }
+  </script>
 </body>
 </html>

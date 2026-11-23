@@ -1,9 +1,53 @@
+import os
 import sqlite3
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+from functools import wraps
+from flask import (
+    Flask,
+    render_template,
+    request,
+    jsonify,
+    session,
+    redirect,
+    url_for,
+    flash,
+)
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "dulce-agonia-clave-secreta-2026")
 DB_PATH = "dulce_agonia.db"
+
+
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login", next=request.path))
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+
+def role_required(*roles):
+    def decorator(f):
+        @wraps(f)
+        def decorated_function(*args, **kwargs):
+            if "user_id" not in session:
+                return redirect(url_for("login", next=request.path))
+            if session.get("user_role") not in roles:
+                flash("Tu rol no tiene acceso a este módulo.", "warning")
+                rol = session.get("user_role")
+                if rol == "panadero":
+                    return redirect(url_for("produccion"))
+                elif rol == "cajero":
+                    return redirect(url_for("ventas_pos"))
+                return redirect(url_for("resumen"))
+            return f(*args, **kwargs)
+
+        return decorated_function
+
+    return decorator
 
 
 def get_db():
@@ -110,6 +154,34 @@ def init_db():
                 (5, 8, 1.2),   # 1.2 lt leche
             ],
         )
+
+    if conn.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO usuarios (nombre, email, password_hash, rol, sucursal_id) VALUES (?, ?, ?, ?, ?)",
+            [
+                (
+                    "Ana Martínez",
+                    "ana@dulceagonia.mx",
+                    generate_password_hash("Admin123!"),
+                    "admin",
+                    1,
+                ),
+                (
+                    "Carlos Gómez",
+                    "carlos@dulceagonia.mx",
+                    generate_password_hash("Caja123!"),
+                    "cajero",
+                    1,
+                ),
+                (
+                    "Elena Cruz",
+                    "elena@dulceagonia.mx",
+                    generate_password_hash("Pan123!"),
+                    "panadero",
+                    1,
+                ),
+            ],
+        )
     conn.commit()
     conn.close()
 
@@ -131,12 +203,82 @@ def get_sucursales_list(conn):
 
 
 @app.route("/")
-@app.route("/login")
+def index():
+    if "user_id" in session:
+        rol = session.get("user_role")
+        if rol == "panadero":
+            return redirect(url_for("produccion"))
+        elif rol == "cajero":
+            return redirect(url_for("ventas_pos"))
+        return redirect(url_for("resumen"))
+    return redirect(url_for("login"))
+
+
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if request.method == "GET":
+        if "user_id" in session:
+            return redirect(url_for("index"))
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+
+    conn = get_db()
+    user = conn.execute(
+        "SELECT * FROM usuarios WHERE LOWER(email) = ?", (email,)
+    ).fetchone()
+    conn.close()
+
+    if not user or not check_password_hash(user["password_hash"], password):
+        return (
+            render_template(
+                "login.html",
+                error="Correo electrónico o contraseña incorrectos.",
+                email=email,
+            ),
+            401,
+        )
+
+    # Iniciar sesión
+    session["user_id"] = user["id"]
+    session["user_name"] = user["nombre"]
+    session["user_email"] = user["email"]
+    session["user_role"] = user["rol"]
+    session["sucursal_id"] = user["sucursal_id"] or 1
+
+    partes = user["nombre"].split()
+    initials = (partes[0][0] + (partes[1][0] if len(partes) > 1 else "")).upper()
+    session["user_initials"] = initials
+
+    role_labels = {
+        "admin": "Propietaria / Gerente",
+        "cajero": "Cajero(a) Mostrador",
+        "panadero": "Producción / Panadería",
+    }
+    session["user_role_label"] = role_labels.get(user["rol"], "Colaborador")
+
+    next_url = request.args.get("next")
+    if next_url and next_url.startswith("/"):
+        return redirect(next_url)
+
+    if user["rol"] == "panadero":
+        return redirect(url_for("produccion"))
+    elif user["rol"] == "cajero":
+        return redirect(url_for("ventas_pos"))
+
+    return redirect(url_for("resumen"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 
 @app.route("/resumen")
+@login_required
+@role_required("admin")
 def resumen():
     conn = get_db()
     sucursales = get_sucursales_list(conn)
@@ -150,6 +292,8 @@ def resumen():
 
 
 @app.route("/ventas")
+@login_required
+@role_required("admin", "cajero")
 def ventas_pos():
     sucursal_id = request.args.get("sucursal_id", 1, type=int)
     conn = get_db()
@@ -225,6 +369,8 @@ def ventas_pos():
 
 
 @app.route("/api/ventas", methods=["POST"])
+@login_required
+@role_required("admin", "cajero")
 def api_registrar_venta():
     data = request.get_json()
     if not data:
@@ -326,6 +472,8 @@ def api_registrar_venta():
 
 
 @app.route("/api/corte-caja", methods=["POST"])
+@login_required
+@role_required("admin", "cajero")
 def api_corte_caja():
     data = request.get_json()
     if not data or "efectivo_contado" not in data or "sucursal_id" not in data:
@@ -386,6 +534,8 @@ def api_corte_caja():
 
 
 @app.route("/sucursales")
+@login_required
+@role_required("admin")
 def sucursales():
     conn = get_db()
     data = get_sucursales_list(conn)
@@ -394,6 +544,8 @@ def sucursales():
 
 
 @app.route("/reportes")
+@login_required
+@role_required("admin")
 def reportes():
     conn = get_db()
     data = get_sucursales_list(conn)
@@ -402,6 +554,8 @@ def reportes():
 
 
 @app.route("/recetas")
+@login_required
+@role_required("admin", "panadero")
 def recetas():
     conn = get_db()
     rows = conn.execute(
@@ -439,6 +593,8 @@ def recetas():
 
 
 @app.route("/api/recetas", methods=["POST"])
+@login_required
+@role_required("admin", "panadero")
 def api_crear_receta():
     data = request.get_json()
     if not data or not data.get("nombre") or not data.get("categoria"):
@@ -465,6 +621,8 @@ def api_crear_receta():
 
 
 @app.route("/produccion")
+@login_required
+@role_required("admin", "panadero")
 def produccion():
     conn = get_db()
     rows_insumos = conn.execute("SELECT * FROM insumos ORDER BY (stock_actual / stock_maximo) ASC").fetchall()
@@ -529,6 +687,8 @@ def produccion():
 
 
 @app.route("/api/produccion", methods=["POST"])
+@login_required
+@role_required("admin", "panadero")
 def api_elaborar_lote():
     data = request.get_json()
     if not data or "receta_id" not in data:
@@ -620,6 +780,8 @@ def api_elaborar_lote():
 
 
 @app.route("/api/insumos/reabastecer", methods=["POST"])
+@login_required
+@role_required("admin", "panadero")
 def api_reabastecer_insumo():
     data = request.get_json()
     if not data or "insumo_id" not in data or "cantidad" not in data:
@@ -649,6 +811,8 @@ def api_reabastecer_insumo():
 
 
 @app.route("/personal")
+@login_required
+@role_required("admin")
 def personal():
     empleados = [
         {"iniciales": "LT", "nombre": "Lucía Torres", "puesto": "Encargada", "area": "Centro", "entrada": "08:01", "estado": "Presente"},
@@ -661,6 +825,8 @@ def personal():
 
 
 @app.route("/nomina")
+@login_required
+@role_required("admin")
 def nomina():
     solicitudes = [
         {"iniciales": "EC", "nombre": "Elena Cruz", "area": "Producción", "horas": "4.0", "monto": 520},
