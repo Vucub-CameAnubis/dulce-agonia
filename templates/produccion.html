@@ -9,60 +9,46 @@
     <h1 class="page-title">Planeación e inventario</h1>
     <p class="page-subtitle">Convierte la demanda semanal en lotes e insumos necesarios.</p>
   </div>
-  <button class="btn btn-primary">+ Crear plan</button>
+  <div style="display:flex; gap: 10px;">
+    <button class="btn btn-outline" onclick="abrirModalReabastecer()">+ Reabastecer insumo</button>
+    <button class="btn btn-primary" onclick="abrirModalProduccion()">🥖 + Elaborar lote de producción</button>
+  </div>
 </div>
 
 <div class="kpi-grid">
-  <div class="card"><div class="kpi-label">META SEMANAL</div><div class="kpi-value">14,800 pzas.</div><div class="kpi-meta">+9.8% vs. semana actual</div></div>
-  <div class="card"><div class="kpi-label">LOTES PROGRAMADOS</div><div class="kpi-value">86</div><div class="kpi-meta">72 confirmados</div></div>
-  <div class="card"><div class="kpi-label">INSUMOS CRÍTICOS</div><div class="kpi-value">2</div><div class="kpi-meta warn">Higo y chocolate</div></div>
-  <div class="card"><div class="kpi-label">COSTO ESTIMADO</div><div class="kpi-value">$46,820</div><div class="kpi-meta">Dentro del presupuesto</div></div>
+  <div class="card">
+    <div class="kpi-label">PIEZAS ELABORADAS</div>
+    <div class="kpi-value">{{ "{:,}".format(kpis.piezas_producidas) }} pzas.</div>
+    <div class="kpi-meta">En órdenes registradas</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">LOTES PROGRAMADOS</div>
+    <div class="kpi-value">{{ kpis.lotes_programados }}</div>
+    <div class="kpi-meta">Capacidad semanal activa</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">INSUMOS CRÍTICOS</div>
+    <div class="kpi-value {% if kpis.insumos_criticos > 0 %}text-terracotta{% endif %}">{{ kpis.insumos_criticos }}</div>
+    <div class="kpi-meta {% if kpis.insumos_criticos > 0 %}warn{% endif %}">
+      {% if kpis.insumos_criticos > 0 %}Requieren resurtido urgente{% else %}Niveles óptimos{% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">COSTO DE PRODUCCIÓN</div>
+    <div class="kpi-value">${{ "{:,.2f}".format(kpis.costo_estimado) }}</div>
+    <div class="kpi-meta">Materia prima consumida</div>
+  </div>
 </div>
 
 <div class="grid-1-1">
+  <!-- INVENTARIO DE INSUMOS -->
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
       <div>
-        <div class="module-tag">PLAN SEMANAL</div>
-        <h2 style="font-size: 20px;">Objetivos por familia</h2>
+        <div class="module-tag">INVENTARIO DE ALMACÉN</div>
+        <h2 style="font-size: 20px;">Insumos y materia prima</h2>
       </div>
-      <span style="font-size: 11px; color: var(--text-muted);">17–23 JUN</span>
-    </div>
-
-    <div style="display:flex; flex-direction:column; gap: 22px;">
-      <div>
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
-          <div><strong>Pan dulce</strong><div style="font-size:11px; color:var(--text-muted);">9,800 piezas</div></div>
-          <span>82%</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill" style="width: 82%;"></div></div>
-      </div>
-
-      <div>
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
-          <div><strong>Pan blanco</strong><div style="font-size:11px; color:var(--text-muted);">4,200 piezas</div></div>
-          <span>68%</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill" style="width: 68%;"></div></div>
-      </div>
-
-      <div>
-        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
-          <div><strong>Repostería</strong><div style="font-size:11px; color:var(--text-muted);">800 piezas</div></div>
-          <span>44%</span>
-        </div>
-        <div class="bar-track"><div class="bar-fill" style="width: 44%;"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
-      <div>
-        <div class="module-tag">INVENTARIO</div>
-        <h2 style="font-size: 20px;">Insumos principales</h2>
-      </div>
-      <a href="#" style="font-size: 12px; font-weight: 600; color: var(--text-main); text-decoration: none;">Actualizar</a>
+      <button onclick="abrirModalReabastecer()" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;">+ Entrada</button>
     </div>
 
     <div style="display:flex; flex-direction:column; gap: 16px;">
@@ -71,16 +57,232 @@
         <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 5px;">
           <div>
             <strong>{{ ins.nombre }}</strong>
-            <div style="font-size: 11px; color: var(--text-muted);">{{ ins.actual }} kg de {{ ins.maximo }} kg</div>
+            {% if ins.es_critico %}
+              <span class="pill pill-red" style="font-size: 9px; margin-left: 6px;">Crítico</span>
+            {% endif %}
+            <div style="font-size: 11px; color: var(--text-muted);">
+              {{ ins.actual }} {{ ins.unidad }} de {{ ins.maximo }} {{ ins.unidad }} (Mín: {{ ins.minimo }} {{ ins.unidad }})
+            </div>
           </div>
-          <span>{{ ins.porcentaje }}%</span>
+          <div style="text-align: right;">
+            <strong>{{ ins.porcentaje }}%</strong>
+            <div style="font-size: 10px; color: var(--text-muted); cursor: pointer; text-decoration: underline;"
+                 onclick="seleccionarParaReabastecer({{ ins.id }}, '{{ ins.nombre }}')">
+              Reabastecer
+            </div>
+          </div>
         </div>
         <div class="bar-track">
-          <div class="bar-fill {% if ins.porcentaje < 40 %}red{% endif %}" style="width: {{ ins.porcentaje }}%;"></div>
+          <div class="bar-fill {% if ins.es_critico or ins.porcentaje < 30 %}red{% endif %}" style="width: {{ ins.porcentaje }}%;"></div>
         </div>
       </div>
       {% endfor %}
     </div>
   </div>
+
+  <!-- BITÁCORA DE LOTES PRODUCIDOS -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <div class="module-tag">HISTORIAL</div>
+        <h2 style="font-size: 20px;">Últimas órdenes horneadas</h2>
+      </div>
+      <span style="font-size: 11px; color: var(--text-muted);">En tiempo real</span>
+    </div>
+
+    {% if ordenes %}
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>FOLIO</th>
+          <th>RECETA</th>
+          <th>LOTES</th>
+          <th>PIEZAS</th>
+          <th>COSTO</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in ordenes %}
+        <tr>
+          <td><span style="font-size: 11px; color: var(--text-muted);">#{{ "%03d"|format(o.id) }} ({{ o.hora }})</span></td>
+          <td><strong>{{ o.receta }}</strong></td>
+          <td>{{ o.lotes }} lote{{ 's' if o.lotes > 1 else '' }}</td>
+          <td><span class="pill pill-green">{{ o.piezas_producidas }} pzas.</span></td>
+          <td><strong>${{ "{:,.2f}".format(o.costo_total) }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 48px 0;">
+      Aún no se han elaborado órdenes en este ciclo. Haz clic en <strong>+ Elaborar lote de producción</strong> para comenzar.
+    </p>
+    {% endif %}
+  </div>
 </div>
+
+<!-- MODAL ELABORAR LOTE DE PRODUCCIÓN -->
+<div id="modalProduccion" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:480px;">
+    <div class="module-tag">ORDEN DE ELABORACIÓN</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Hornear nuevo lote</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Se descontarán los insumos de almacén y aumentará el stock de producto terminado en mostrador.
+    </p>
+
+    <form onsubmit="ejecutarProduccion(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Selecciona la receta activa</label>
+        <select id="prodRecetaId" class="select-control" onchange="actualizarInfoReceta()" required>
+          {% for r in recetas %}
+          <option value="{{ r.id }}" data-rendimiento="{{ r.rendimiento_piezas }}" data-costo="{{ r.costo_lote }}">
+            {{ r.nombre }} ({{ r.categoria }}) — {{ r.rendimiento_piezas }} pzas/lote
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Número de lotes a producir</label>
+        <input type="number" id="prodLotes" class="input-control" value="1" min="1" max="50" oninput="actualizarInfoReceta()" required />
+      </div>
+
+      <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 20px; font-size: 13px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
+          <span>Piezas terminadas estimadas:</span><strong id="prodTotalPiezas">—</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Costo estimado en ingredientes:</span><strong id="prodTotalCosto">—</strong>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalProduccion()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">✓ Confirmar y hornear</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL REABASTECER INSUMO -->
+<div id="modalReabastecer" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:440px;">
+    <div class="module-tag">ALMACÉN</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Entrada de materia prima</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Registra compras o entradas de insumos al inventario.
+    </p>
+
+    <form onsubmit="ejecutarReabastecimiento(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Insumo a resurtir</label>
+        <select id="reabInsumoId" class="select-control" required>
+          {% for ins in insumos %}
+          <option value="{{ ins.id }}">{{ ins.nombre }} (Actual: {{ ins.actual }} {{ ins.unidad }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Cantidad a ingresar</label>
+        <input type="number" step="0.5" id="reabCantidad" class="input-control" placeholder="Ej. 25.0" required min="0.1" />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalReabastecer()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Registrar entrada</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function abrirModalProduccion() {
+  actualizarInfoReceta();
+  document.getElementById('modalProduccion').style.display = 'grid';
+}
+
+function cerrarModalProduccion() {
+  document.getElementById('modalProduccion').style.display = 'none';
+}
+
+function abrirModalReabastecer() {
+  document.getElementById('modalReabastecer').style.display = 'grid';
+}
+
+function cerrarModalReabastecer() {
+  document.getElementById('modalReabastecer').style.display = 'none';
+}
+
+function seleccionarParaReabastecer(id, nombre) {
+  const sel = document.getElementById('reabInsumoId');
+  if (sel) sel.value = id;
+  abrirModalReabastecer();
+}
+
+function actualizarInfoReceta() {
+  const sel = document.getElementById('prodRecetaId');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+
+  const rendimiento = parseInt(opt.dataset.rendimiento) || 24;
+  const costo = parseFloat(opt.dataset.costo) || 0.0;
+  const lotes = parseInt(document.getElementById('prodLotes').value) || 1;
+
+  document.getElementById('prodTotalPiezas').textContent = `${rendimiento * lotes} piezas`;
+  document.getElementById('prodTotalCosto').textContent = `$${(costo * lotes).toFixed(2)}`;
+}
+
+async function ejecutarProduccion(e) {
+  e.preventDefault();
+  const recetaId = parseInt(document.getElementById('prodRecetaId').value);
+  const lotes = parseInt(document.getElementById('prodLotes').value);
+
+  try {
+    const resp = await fetch('/api/produccion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ receta_id: recetaId, lotes: lotes })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`¡Producción exitosa!\nReceta: ${data.receta}\nLotes elaborados: ${data.lotes}\nPiezas agregadas a stock: ${data.piezas}`);
+      window.location.reload();
+    } else {
+      alert(`Error en producción:\n${data.error || 'Error inesperado'}`);
+    }
+  } catch (err) {
+    alert(`Error de red: ${err.message}`);
+  }
+}
+
+async function ejecutarReabastecimiento(e) {
+  e.preventDefault();
+  const insumoId = parseInt(document.getElementById('reabInsumoId').value);
+  const cantidad = parseFloat(document.getElementById('reabCantidad').value);
+
+  try {
+    const resp = await fetch('/api/insumos/reabastecer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ insumo_id: insumoId, cantidad: cantidad })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`Insumo "${data.insumo}" reabastecido. Nuevo stock: ${data.nuevo_stock}`);
+      window.location.reload();
+    } else {
+      alert(`Error: ${data.error || 'No se pudo reabastecer'}`);
+    }
+  } catch (err) {
+    alert(`Error de red: ${err.message}`);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  actualizarInfoReceta();
+});
+</script>
 {% endblock %}

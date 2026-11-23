@@ -9,21 +9,21 @@
     <h1 class="page-title">Catálogo de recetas</h1>
     <p class="page-subtitle">Estandariza ingredientes, rendimientos, costos y procesos de elaboración.</p>
   </div>
-  <button class="btn btn-primary">+ Nueva receta</button>
+  <button class="btn btn-primary" onclick="abrirModalReceta()">+ Nueva receta</button>
 </div>
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; gap: 12px; flex-wrap:wrap;">
   <div style="display:flex; gap: 12px; flex:1; max-width: 520px;">
-    <input type="text" class="input-control" placeholder="🔍 Buscar receta..." />
-    <select class="select-control" style="width: 210px;">
-      <option>Todas las categorías</option>
-      <option>Producto estrella</option>
-      <option>Pan dulce</option>
-      <option>Pan blanco</option>
-      <option>Repostería</option>
+    <input type="text" id="buscarReceta" class="input-control" placeholder="🔍 Buscar receta..." oninput="filtrarRecetas()" />
+    <select id="filtroCategoria" class="select-control" style="width: 210px;" onchange="filtrarRecetas()">
+      <option value="todos">Todas las categorías</option>
+      <option value="Producto estrella">Producto estrella</option>
+      <option value="Pan dulce">Pan dulce</option>
+      <option value="Pan blanco">Pan blanco</option>
+      <option value="Repostería">Repostería</option>
     </select>
   </div>
-  <span style="font-size: 12px; color: var(--text-muted);">{{ recetas|length }} recetas registradas</span>
+  <span style="font-size: 12px; color: var(--text-muted);"><strong id="totalRecetasVisibles">{{ recetas|length }}</strong> recetas registradas</span>
 </div>
 
 <div class="card">
@@ -31,15 +31,16 @@
     <thead>
       <tr>
         <th>RECETA</th>
+        <th>PRODUCTO VINCULADO</th>
         <th>RENDIMIENTO</th>
+        <th>INGREDIENTES</th>
         <th>COSTO / LOTE</th>
         <th>ESTADO</th>
-        <th style="width: 24px;"></th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="tablaRecetas">
       {% for r in recetas %}
-      <tr>
+      <tr class="fila-receta" data-nombre="{{ r.nombre|lower }}" data-categoria="{{ r.categoria }}">
         <td>
           <div style="display:flex; align-items:center; gap: 12px;">
             <div class="kpi-icon amber">🥐</div>
@@ -49,7 +50,15 @@
             </div>
           </div>
         </td>
+        <td>
+          {% if r.producto_vinculado %}
+            <span style="font-size: 13px;">{{ r.producto_vinculado }}</span>
+          {% else %}
+            <span style="font-size: 11px; color: var(--text-muted);">Sin vincular</span>
+          {% endif %}
+        </td>
         <td>{{ r.rendimiento }}</td>
+        <td><span class="pill pill-amber" style="font-size: 11px;">{{ r.num_ingredientes }} ingredientes</span></td>
         <td><strong>${{ "{:,.2f}".format(r.costo_lote) }}</strong></td>
         <td>
           {% if r.estado == 'Activa' %}
@@ -58,10 +67,138 @@
             <span class="pill pill-gray">Borrador</span>
           {% endif %}
         </td>
-        <td style="color: var(--text-muted);">›</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+
+<!-- MODAL NUEVA RECETA -->
+<div id="modalReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:500px;">
+    <div class="module-tag">ESTANDARIZACIÓN</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva receta</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Define la fórmula para producción y cálculo de costos.
+    </p>
+
+    <form id="formNuevaReceta" onsubmit="guardarNuevaReceta(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la receta</label>
+        <input type="text" id="recetaNombre" class="input-control" placeholder="Ej. Chocolatín artesanal" required />
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Categoría</label>
+          <select id="recetaCategoria" class="select-control" required>
+            <option value="Pan dulce">Pan dulce</option>
+            <option value="Pan blanco">Pan blanco</option>
+            <option value="Repostería">Repostería</option>
+            <option value="Producto estrella">Producto estrella</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rendimiento (piezas)</label>
+          <input type="number" id="recetaRendimiento" class="input-control" value="24" min="1" required />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Costo estimado / lote ($)</label>
+          <input type="number" step="0.50" id="recetaCosto" class="input-control" placeholder="Ej. 45.00" value="35.00" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado inicial</label>
+          <select id="recetaEstado" class="select-control">
+            <option value="Activa">Activa</option>
+            <option value="Borrador">Borrador</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta (opcional)</label>
+        <select id="recetaProductoId" class="select-control">
+          <option value="">-- Sin vincular directamente --</option>
+          {% for p in productos %}
+          <option value="{{ p.id }}">{{ p.nombre }}</option>
+          {% endfor %}
+        </select>
+        <span style="font-size: 11px; color: var(--text-muted); display:block; margin-top: 4px;">
+          Al elaborar lotes de esta receta, se sumará stock al producto seleccionado.
+        </span>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalReceta()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar receta</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function abrirModalReceta() {
+  document.getElementById('modalReceta').style.display = 'grid';
+}
+
+function cerrarModalReceta() {
+  document.getElementById('modalReceta').style.display = 'none';
+}
+
+function filtrarRecetas() {
+  const q = document.getElementById('buscarReceta').value.toLowerCase().trim();
+  const cat = document.getElementById('filtroCategoria').value;
+  let visibles = 0;
+
+  document.querySelectorAll('.fila-receta').forEach(fila => {
+    const nombre = fila.dataset.nombre;
+    const categoria = fila.dataset.categoria;
+    const coincideTexto = !q || nombre.includes(q);
+    const coincideCat = cat === 'todos' || categoria === cat;
+
+    if (coincideTexto && coincideCat) {
+      fila.style.display = '';
+      visibles++;
+    } else {
+      fila.style.display = 'none';
+    }
+  });
+
+  document.getElementById('totalRecetasVisibles').textContent = visibles;
+}
+
+async function guardarNuevaReceta(e) {
+  e.preventDefault();
+  const payload = {
+    nombre: document.getElementById('recetaNombre').value,
+    categoria: document.getElementById('recetaCategoria').value,
+    rendimiento_piezas: parseInt(document.getElementById('recetaRendimiento').value),
+    costo_lote: parseFloat(document.getElementById('recetaCosto').value) || 0.0,
+    estado: document.getElementById('recetaEstado').value,
+    producto_id: document.getElementById('recetaProductoId').value ? parseInt(document.getElementById('recetaProductoId').value) : null
+  };
+
+  try {
+    const resp = await fetch('/api/recetas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const resData = await resp.json();
+    if (resp.ok) {
+      alert('Receta guardada exitosamente.');
+      window.location.reload();
+    } else {
+      alert(`Error al guardar: ${resData.error || 'Error inesperado'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
+}
+</script>
 {% endblock %}

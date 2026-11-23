@@ -46,3 +46,43 @@ CREATE TABLE IF NOT EXISTS cortes_caja (
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)
 );
+
+CREATE TABLE IF NOT EXISTS insumos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    unidad_medida TEXT NOT NULL DEFAULT 'kg',
+    stock_actual REAL NOT NULL DEFAULT 0,
+    stock_minimo REAL NOT NULL DEFAULT 10,
+    stock_maximo REAL NOT NULL DEFAULT 100,
+    costo_unitario REAL NOT NULL DEFAULT 0.0
+);
+
+CREATE TABLE IF NOT EXISTS recetas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    producto_id INTEGER,
+    nombre TEXT NOT NULL,
+    categoria TEXT NOT NULL,
+    rendimiento_piezas INTEGER NOT NULL DEFAULT 24,
+    costo_lote REAL DEFAULT 0.0,
+    estado TEXT NOT NULL DEFAULT 'Activa',
+    FOREIGN KEY (producto_id) REFERENCES productos(id)
+);
+
+CREATE TABLE IF NOT EXISTS receta_ingredientes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    receta_id INTEGER NOT NULL,
+    insumo_id INTEGER NOT NULL,
+    cantidad REAL NOT NULL,
+    FOREIGN KEY (receta_id) REFERENCES recetas(id) ON DELETE CASCADE,
+    FOREIGN KEY (insumo_id) REFERENCES insumos(id)
+);
+
+CREATE TABLE IF NOT EXISTS ordenes_produccion (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    receta_id INTEGER NOT NULL,
+    lotes INTEGER NOT NULL DEFAULT 1,
+    piezas_producidas INTEGER NOT NULL,
+    costo_total REAL NOT NULL,
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (receta_id) REFERENCES recetas(id)
+);

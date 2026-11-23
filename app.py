@@ -53,6 +53,63 @@ def init_db():
                 (2, "Efectivo", 96.00, 5),
             ],
         )
+
+    if conn.execute("SELECT COUNT(*) FROM insumos").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO insumos (nombre, unidad_medida, stock_actual, stock_minimo, stock_maximo, costo_unitario) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                ("Harina de trigo", "kg", 148.0, 30.0, 200.0, 14.50),
+                ("Mantequilla", "kg", 42.0, 15.0, 65.0, 95.00),
+                ("Chocolate", "kg", 18.0, 10.0, 35.0, 140.00),
+                ("Higo", "kg", 8.0, 5.0, 24.0, 110.00),
+                ("Levadura", "kg", 11.0, 4.0, 14.0, 45.00),
+                ("Azúcar estándar", "kg", 65.0, 20.0, 100.0, 22.00),
+                ("Huevo", "kg", 35.0, 15.0, 50.0, 38.00),
+                ("Leche entera", "litros", 40.0, 15.0, 60.0, 24.00),
+            ],
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM recetas").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO recetas (producto_id, nombre, categoria, rendimiento_piezas, costo_lote, estado) VALUES (?, ?, ?, ?, ?, ?)",
+            [
+                (1, "Cuerno relleno de higo", "Producto estrella", 24, 78.40, "Activa"),
+                (2, "Cuerno de chocolate", "Producto estrella", 24, 84.10, "Activa"),
+                (3, "Concha tradicional", "Pan dulce", 30, 42.50, "Activa"),
+                (4, "Bolillo artesanal", "Pan blanco", 40, 26.80, "Activa"),
+                (6, "Pastel tres leches", "Repostería", 12, 142.00, "Borrador"),
+            ],
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM receta_ingredientes").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO receta_ingredientes (receta_id, insumo_id, cantidad) VALUES (?, ?, ?)",
+            [
+                # Cuerno de higo (receta 1)
+                (1, 1, 1.5),   # 1.5 kg harina
+                (1, 2, 0.4),   # 0.4 kg mantequilla
+                (1, 4, 0.3),   # 0.3 kg higo
+                (1, 5, 0.05),  # 0.05 kg levadura
+                # Cuerno de chocolate (receta 2)
+                (2, 1, 1.5),
+                (2, 2, 0.4),
+                (2, 3, 0.35),  # 0.35 kg chocolate
+                (2, 5, 0.05),
+                # Concha tradicional (receta 3)
+                (3, 1, 1.8),
+                (3, 2, 0.3),
+                (3, 6, 0.4),   # 0.4 kg azúcar
+                (3, 5, 0.06),
+                # Bolillo artesanal (receta 4)
+                (4, 1, 2.2),
+                (4, 5, 0.08),
+                # Pastel tres leches (receta 5)
+                (5, 1, 0.8),
+                (5, 6, 0.6),
+                (5, 7, 0.8),   # 0.8 kg huevo
+                (5, 8, 1.2),   # 1.2 lt leche
+            ],
+        )
     conn.commit()
     conn.close()
 
@@ -346,26 +403,249 @@ def reportes():
 
 @app.route("/recetas")
 def recetas():
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT r.id, r.nombre, r.categoria, r.rendimiento_piezas, r.costo_lote, r.estado,
+               p.nombre AS producto_vinculado,
+               COUNT(ri.id) AS num_ingredientes
+        FROM recetas r
+        LEFT JOIN productos p ON p.id = r.producto_id
+        LEFT JOIN receta_ingredientes ri ON ri.receta_id = r.id
+        GROUP BY r.id
+        ORDER BY r.id
+        """
+    ).fetchall()
+
+    productos = conn.execute("SELECT id, nombre FROM productos ORDER BY nombre").fetchall()
+    insumos = conn.execute("SELECT id, nombre, unidad_medida FROM insumos ORDER BY nombre").fetchall()
+    conn.close()
+
     lista = [
-        {"nombre": "Cuerno relleno de higo", "categoria": "Producto estrella", "rendimiento": "24 piezas", "costo_lote": 8.40, "estado": "Activa"},
-        {"nombre": "Cuerno de chocolate", "categoria": "Producto estrella", "rendimiento": "24 piezas", "costo_lote": 9.10, "estado": "Activa"},
-        {"nombre": "Concha tradicional", "categoria": "Pan dulce", "rendimiento": "30 piezas", "costo_lote": 4.25, "estado": "Activa"},
-        {"nombre": "Bolillo artesanal", "categoria": "Pan blanco", "rendimiento": "40 piezas", "costo_lote": 2.18, "estado": "Activa"},
-        {"nombre": "Pastel tres leches", "categoria": "Repostería", "rendimiento": "12 porciones", "costo_lote": 142.00, "estado": "Borrador"},
+        {
+            "id": r["id"],
+            "nombre": r["nombre"],
+            "categoria": r["categoria"],
+            "rendimiento": f"{r['rendimiento_piezas']} piezas",
+            "rendimiento_piezas": r["rendimiento_piezas"],
+            "costo_lote": float(r["costo_lote"] or 0.0),
+            "estado": r["estado"],
+            "producto_vinculado": r["producto_vinculado"],
+            "num_ingredientes": r["num_ingredientes"],
+        }
+        for r in rows
     ]
-    return render_template("recetas.html", recetas=lista)
+    return render_template("recetas.html", recetas=lista, productos=productos, insumos=insumos)
+
+
+@app.route("/api/recetas", methods=["POST"])
+def api_crear_receta():
+    data = request.get_json()
+    if not data or not data.get("nombre") or not data.get("categoria"):
+        return jsonify({"error": "Nombre y categoría son requeridos"}), 400
+
+    nombre = data["nombre"].strip()
+    categoria = data["categoria"].strip()
+    rendimiento = int(data.get("rendimiento_piezas", 24))
+    costo_lote = float(data.get("costo_lote", 0.0))
+    estado = data.get("estado", "Activa")
+    producto_id = data.get("producto_id") or None
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO recetas (producto_id, nombre, categoria, rendimiento_piezas, costo_lote, estado) VALUES (?, ?, ?, ?, ?, ?)",
+        (producto_id, nombre, categoria, rendimiento, costo_lote, estado),
+    )
+    receta_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "receta_id": receta_id})
 
 
 @app.route("/produccion")
 def produccion():
-    insumos = [
-        {"nombre": "Harina de trigo", "actual": 148, "maximo": 200, "porcentaje": 74},
-        {"nombre": "Mantequilla", "actual": 42, "maximo": 65, "porcentaje": 65},
-        {"nombre": "Chocolate", "actual": 18, "maximo": 35, "porcentaje": 51},
-        {"nombre": "Higo", "actual": 8, "maximo": 24, "porcentaje": 33},
-        {"nombre": "Levadura", "actual": 11, "maximo": 14, "porcentaje": 79},
-    ]
-    return render_template("produccion.html", insumos=insumos)
+    conn = get_db()
+    rows_insumos = conn.execute("SELECT * FROM insumos ORDER BY (stock_actual / stock_maximo) ASC").fetchall()
+
+    insumos = []
+    insumos_criticos = 0
+    for r in rows_insumos:
+        maximo = r["stock_maximo"] if r["stock_maximo"] > 0 else 100
+        porcentaje = round((r["stock_actual"] / maximo) * 100)
+        es_critico = r["stock_actual"] <= r["stock_minimo"]
+        if es_critico:
+            insumos_criticos += 1
+        insumos.append({
+            "id": r["id"],
+            "nombre": r["nombre"],
+            "unidad": r["unidad_medida"],
+            "actual": round(r["stock_actual"], 1),
+            "minimo": round(r["stock_minimo"], 1),
+            "maximo": round(r["stock_maximo"], 1),
+            "porcentaje": min(100, max(0, porcentaje)),
+            "es_critico": es_critico,
+            "costo_unitario": r["costo_unitario"],
+        })
+
+    # Recetas activas que se pueden mandar a producir
+    recetas_activas = conn.execute(
+        "SELECT id, nombre, categoria, rendimiento_piezas, costo_lote FROM recetas WHERE estado = 'Activa' ORDER BY nombre"
+    ).fetchall()
+
+    # Historial de órdenes producidas
+    ordenes_rows = conn.execute(
+        """
+        SELECT op.id, strftime('%H:%M', datetime(op.creado_en, 'localtime')) AS hora,
+               strftime('%d/%m', datetime(op.creado_en, 'localtime')) AS fecha,
+               r.nombre AS receta, op.lotes, op.piezas_producidas, op.costo_total
+        FROM ordenes_produccion op
+        JOIN recetas r ON r.id = op.receta_id
+        ORDER BY op.id DESC LIMIT 10
+        """
+    ).fetchall()
+
+    total_piezas_prod = conn.execute("SELECT COALESCE(SUM(piezas_producidas), 0) FROM ordenes_produccion").fetchone()[0]
+    total_lotes_prod = conn.execute("SELECT COALESCE(SUM(lotes), 0) FROM ordenes_produccion").fetchone()[0]
+    costo_estimado = conn.execute("SELECT COALESCE(SUM(costo_total), 0) FROM ordenes_produccion").fetchone()[0]
+
+    conn.close()
+
+    kpis = {
+        "piezas_producidas": total_piezas_prod,
+        "lotes_programados": 86 + total_lotes_prod,
+        "insumos_criticos": insumos_criticos,
+        "costo_estimado": 46820 + costo_estimado,
+    }
+
+    return render_template(
+        "produccion.html",
+        insumos=insumos,
+        recetas=recetas_activas,
+        ordenes=ordenes_rows,
+        kpis=kpis,
+    )
+
+
+@app.route("/api/produccion", methods=["POST"])
+def api_elaborar_lote():
+    data = request.get_json()
+    if not data or "receta_id" not in data:
+        return jsonify({"error": "Receta no especificada"}), 400
+
+    try:
+        receta_id = int(data["receta_id"])
+        lotes = int(data.get("lotes", 1))
+        if lotes <= 0:
+            return jsonify({"error": "El número de lotes debe ser mayor a 0"}), 400
+    except (ValueError, TypeError):
+        return jsonify({"error": "Formato de datos no válido"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    try:
+        receta = cur.execute("SELECT * FROM recetas WHERE id = ?", (receta_id,)).fetchone()
+        if not receta:
+            conn.close()
+            return jsonify({"error": "Receta no encontrada"}), 404
+
+        # Consultar ingredientes de la receta
+        ingredientes = cur.execute(
+            """
+            SELECT ri.cantidad, i.id AS insumo_id, i.nombre, i.stock_actual, i.unidad_medida, i.costo_unitario
+            FROM receta_ingredientes ri
+            JOIN insumos i ON i.id = ri.insumo_id
+            WHERE ri.receta_id = ?
+            """,
+            (receta_id,),
+        ).fetchall()
+
+        if not ingredientes:
+            conn.close()
+            return jsonify({"error": "La receta seleccionada no tiene ingredientes configurados"}), 400
+
+        # Validar existencias de todos los insumos necesarios
+        costo_total = 0.0
+        for ing in ingredientes:
+            necesario = ing["cantidad"] * lotes
+            if ing["stock_actual"] < necesario:
+                conn.close()
+                return jsonify({
+                    "error": f"Insumo insuficiente para '{ing['nombre']}'. Se requieren {necesario:.2f} {ing['unidad_medida']}, disponible en almacén: {ing['stock_actual']:.2f} {ing['unidad_medida']}."
+                }), 400
+            costo_total += necesario * float(ing["costo_unitario"] or 0.0)
+
+        # Descontar insumos
+        for ing in ingredientes:
+            necesario = ing["cantidad"] * lotes
+            cur.execute(
+                "UPDATE insumos SET stock_actual = stock_actual - ? WHERE id = ?",
+                (necesario, ing["insumo_id"]),
+            )
+
+        piezas_producidas = receta["rendimiento_piezas"] * lotes
+
+        # Incrementar producto terminado en mostrador si está enlazado a un producto
+        if receta["producto_id"]:
+            cur.execute(
+                "UPDATE productos SET stock = stock + ? WHERE id = ?",
+                (piezas_producidas, receta["producto_id"]),
+            )
+
+        # Registrar orden de producción
+        cur.execute(
+            "INSERT INTO ordenes_produccion (receta_id, lotes, piezas_producidas, costo_total) VALUES (?, ?, ?, ?)",
+            (receta_id, lotes, piezas_producidas, round(costo_total, 2)),
+        )
+        orden_id = cur.lastrowid
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({
+            "ok": True,
+            "orden_id": orden_id,
+            "receta": receta["nombre"],
+            "lotes": lotes,
+            "piezas": piezas_producidas,
+            "costo": round(costo_total, 2),
+        })
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return jsonify({"error": f"Error al procesar la producción: {str(e)}"}), 500
+
+
+@app.route("/api/insumos/reabastecer", methods=["POST"])
+def api_reabastecer_insumo():
+    data = request.get_json()
+    if not data or "insumo_id" not in data or "cantidad" not in data:
+        return jsonify({"error": "Datos incompletos"}), 400
+
+    try:
+        insumo_id = int(data["insumo_id"])
+        cantidad = float(data["cantidad"])
+        if cantidad <= 0:
+            return jsonify({"error": "La cantidad debe ser mayor a 0"}), 400
+    except (ValueError, TypeError):
+        return jsonify({"error": "Valores no válidos"}), 400
+
+    conn = get_db()
+    cur = conn.cursor()
+    insumo = cur.execute("SELECT * FROM insumos WHERE id = ?", (insumo_id,)).fetchone()
+    if not insumo:
+        conn.close()
+        return jsonify({"error": "Insumo no encontrado"}), 404
+
+    nuevo_stock = min(insumo["stock_maximo"], insumo["stock_actual"] + cantidad)
+    cur.execute("UPDATE insumos SET stock_actual = ? WHERE id = ?", (nuevo_stock, insumo_id))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "insumo": insumo["nombre"], "nuevo_stock": round(nuevo_stock, 1)})
 
 
 @app.route("/personal")
