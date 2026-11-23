@@ -9,14 +9,30 @@
     <h1 class="page-title">Sucursales y franquicias</h1>
     <p class="page-subtitle">Administra expendios actuales y prepara la expansión de la marca.</p>
   </div>
-  <button class="btn btn-primary">+ Nueva sucursal</button>
+  <button class="btn btn-primary" onclick="abrirModalNuevaSucursal()">+ Nueva sucursal</button>
 </div>
 
 <div class="kpi-grid">
-  <div class="card"><div class="kpi-label">SUCURSALES ACTIVAS</div><div class="kpi-value">4</div><div class="kpi-meta">Todas operando</div></div>
-  <div class="card"><div class="kpi-label">RADIO DE COBERTURA</div><div class="kpi-value">10 km</div><div class="kpi-meta">Zona oriente</div></div>
-  <div class="card"><div class="kpi-label">PRÓXIMA APERTURA</div><div class="kpi-value">Plaza Oriente</div><div class="kpi-meta warn">62% completado</div></div>
-  <div class="card"><div class="kpi-label">CAPACIDAD DE FRANQUICIA</div><div class="kpi-value">Q3 2025</div><div class="kpi-meta" style="color:var(--amber-text);">Marca en registro</div></div>
+  <div class="card">
+    <div class="kpi-label">SUCURSALES ACTIVAS</div>
+    <div class="kpi-value">{{ sucursales|length }}</div>
+    <div class="kpi-meta">Todas operando</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">RADIO DE COBERTURA</div>
+    <div class="kpi-value">12.5 km</div>
+    <div class="kpi-meta">Zona metropolitana</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">PRÓXIMA APERTURA</div>
+    <div class="kpi-value">Plaza Oriente</div>
+    <div class="kpi-meta warn">62% completado</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">CAPACIDAD DE FRANQUICIA</div>
+    <div class="kpi-value">Q3 2026</div>
+    <div class="kpi-meta" style="color:var(--amber-text);">Marca en registro</div>
+  </div>
 </div>
 
 <div class="grid-2-1">
@@ -26,7 +42,9 @@
         <div class="module-tag">EXPENDIOS</div>
         <h2 style="font-size: 20px;">Red actual</h2>
       </div>
-      <a href="#" style="font-size:12px; font-weight:600; color:var(--text-main); text-decoration:none;">Ver mapa ›</a>
+      <button type="button" onclick="abrirModalMapa()" class="btn btn-outline" style="font-size:12px; padding: 4px 10px; cursor:pointer;">
+        🗺️ Ver mapa ›
+      </button>
     </div>
     <table class="data-table">
       <tbody>
@@ -43,9 +61,13 @@
           </td>
           <td style="text-align:right;">
             <strong>${{ "{:,}".format(s.ventas) }}</strong>
-            <div style="font-size:11px; color:var(--text-muted);">esta semana</div>
+            <div style="font-size:11px; color:var(--text-muted);">esta semana ({{ s.meta }}% meta)</div>
           </td>
-          <td style="width:24px; text-align:right; color:var(--text-muted);">›</td>
+          <td style="width:24px; text-align:right;">
+            <button type="button" onclick="centrarEnMapa('{{ s.nombre }}', '{{ s.direccion }}')" style="border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:14px;" title="Ver en mapa">
+              📍
+            </button>
+          </td>
         </tr>
         {% endfor %}
       </tbody>
@@ -77,4 +99,143 @@
     </div>
   </div>
 </div>
+
+<!-- MODAL NUEVA SUCURSAL -->
+<div id="modalNuevaSucursal" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:480px;">
+    <div class="module-tag">RED COMERCIAL</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva sucursal</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Agrega un nuevo punto de venta para la distribución de pan y repostería.
+    </p>
+
+    <form onsubmit="guardarNuevaSucursal(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la sucursal</label>
+        <input type="text" id="sucNombre" class="input-control" placeholder="Ej. Plaza Oriente" required />
+      </div>
+
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Dirección / Ubicación</label>
+        <input type="text" id="sucDireccion" class="input-control" placeholder="Ej. Av. Canal de Tezontle 1520" required />
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta semanal (piezas)</label>
+          <input type="number" id="sucPiezas" class="input-control" value="2800" min="0" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta ventas ($ / sem)</label>
+          <input type="number" id="sucVentas" class="input-control" value="22000" min="0" required />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalNuevaSucursal()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar sucursal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL MAPA DE SUCURSALES -->
+<div id="modalMapa" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:720px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+      <div>
+        <div class="module-tag">GEOLOCALIZACIÓN</div>
+        <h2 style="font-size: 22px;">Mapa de expendios y cobertura</h2>
+      </div>
+      <button type="button" onclick="cerrarModalMapa()" class="btn btn-outline" style="padding: 4px 10px;">✕ Cerrar</button>
+    </div>
+
+    <!-- VISTA INTERACTIVA DEL MAPA -->
+    <div style="background: #E8EFE9; border-radius: var(--radius-md); padding: 18px; margin-bottom: 18px; border: 1px solid var(--border-color); position: relative; min-height: 260px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+        <span style="font-size: 12px; font-weight: 700; color: var(--green-primary);">📍 Red Metropolitana Dulce Agonía</span>
+        <span style="font-size: 11px; background: #fff; padding: 2px 8px; border-radius: 12px; color: var(--text-muted);">
+          Centro de horneado a max. 15 km
+        </span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+        {% for s in sucursales %}
+        <div class="card" style="padding: 12px; border-left: 4px solid var(--green-primary); background: #ffffff;">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 2px;">{{ s.nombre }}</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">{{ s.direccion }}</div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px;">
+            <span class="pill pill-green">Operando</span>
+            <strong>${{ "{:,}".format(s.ventas) }}</strong>
+          </div>
+        </div>
+        {% endfor %}
+        <div class="card" style="padding: 12px; border-left: 4px solid var(--amber-active); background: #FFFDF8;">
+          <div style="font-size: 13px; font-weight: 700; margin-bottom: 2px;">Plaza Oriente</div>
+          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">Av. Canal de Tezontle</div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px;">
+            <span class="pill pill-amber">Próxima apertura</span>
+            <strong>62%</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="button" onclick="cerrarModalMapa()" class="btn btn-primary">Entendido</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function abrirModalNuevaSucursal() {
+  document.getElementById('modalNuevaSucursal').style.display = 'grid';
+}
+
+function cerrarModalNuevaSucursal() {
+  document.getElementById('modalNuevaSucursal').style.display = 'none';
+}
+
+function abrirModalMapa() {
+  document.getElementById('modalMapa').style.display = 'grid';
+}
+
+function cerrarModalMapa() {
+  document.getElementById('modalMapa').style.display = 'none';
+}
+
+function centrarEnMapa(nombre, direccion) {
+  abrirModalMapa();
+}
+
+async function guardarNuevaSucursal(e) {
+  e.preventDefault();
+  const payload = {
+    nombre: document.getElementById('sucNombre').value.trim(),
+    direccion: document.getElementById('sucDireccion').value.trim(),
+    piezas_semana: parseInt(document.getElementById('sucPiezas').value) || 0,
+    ventas_semana: parseFloat(document.getElementById('sucVentas').value) || 0.0,
+    meta_porcentaje: 80,
+  };
+
+  try {
+    const resp = await fetch('/api/sucursales', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`Sucursal "${data.nombre}" registrada correctamente.`);
+      window.location.reload();
+    } else {
+      alert(`Error al registrar: ${data.error || 'Error desconocido'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
+}
+</script>
 {% endblock %}

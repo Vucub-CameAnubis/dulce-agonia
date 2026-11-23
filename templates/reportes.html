@@ -9,53 +9,221 @@
     <h1 class="page-title">Reportes gerenciales</h1>
     <p class="page-subtitle">Compara resultados, identifica tendencias y toma decisiones informadas.</p>
   </div>
-  <button class="btn btn-primary">+ Exportar reporte</button>
+  <a href="{{ url_for('api_exportar_reporte') }}" class="btn btn-primary" title="Descargar datos en formato CSV">
+    📥 + Exportar reporte
+  </a>
 </div>
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap:wrap; gap:12px;">
+  <!-- BOTONES DE PESTAÑAS ACTIVAS -->
   <div style="display:flex; gap: 8px;">
-    <button class="btn btn-primary" style="padding: 8px 16px;">Ventas</button>
-    <button class="btn btn-outline" style="padding: 8px 16px;">Producción</button>
-    <button class="btn btn-outline" style="padding: 8px 16px;">Personal</button>
+    <button type="button" id="tabBtnVentas" onclick="cambiarTabReporte('ventas')" class="btn btn-primary" style="padding: 8px 16px;">
+      🛒 Ventas
+    </button>
+    <button type="button" id="tabBtnProduccion" onclick="cambiarTabReporte('produccion')" class="btn btn-outline" style="padding: 8px 16px;">
+      🥖 Producción
+    </button>
+    <button type="button" id="tabBtnPersonal" onclick="cambiarTabReporte('personal')" class="btn btn-outline" style="padding: 8px 16px;">
+      👥 Personal
+    </button>
   </div>
   <div style="display:flex; align-items:center; gap: 10px; font-size: 12px; color: var(--text-muted);">
     <span>Periodo</span>
-    <select class="select-control" style="width: auto;"><option>Últimos 30 días</option></select>
+    <select class="select-control" style="width: auto;">
+      <option>Ciclo actual (En vivo)</option>
+      <option>Últimos 30 días</option>
+    </select>
   </div>
 </div>
 
-<div class="kpi-grid">
-  <div class="card"><div class="kpi-label">INGRESO TOTAL</div><div class="kpi-value">$418,240</div><div class="kpi-meta">+12.8% vs. periodo anterior</div></div>
-  <div class="card"><div class="kpi-label">TICKET PROMEDIO</div><div class="kpi-value">$186.40</div><div class="kpi-meta">+6.2% crecimiento</div></div>
-  <div class="card"><div class="kpi-label">MERMA</div><div class="kpi-value">3.8%</div><div class="kpi-meta">-1.1% reducción</div></div>
-  <div class="card"><div class="kpi-label">HORAS EXTRA</div><div class="kpi-value">64.5 h</div><div class="kpi-meta warn">+8.5 h este mes</div></div>
-</div>
-
-<div class="grid-2-1">
-  <div class="card">
-    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 16px;">
-      <div>
-        <div class="module-tag">TENDENCIA</div>
-        <h2 style="font-size: 20px;">Ingresos mensuales</h2>
-      </div>
-      <span style="font-family:'Playfair Display',serif; font-size: 22px; font-weight: 700; color: var(--green-primary);">$418.2k</span>
+<!-- ================= 1. REPORTE DE VENTAS ================= -->
+<div id="vistaReporteVentas">
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">INGRESO TOTAL</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(kpis.ventas.ingreso_total) }}</div>
+      <div class="kpi-meta">+12.8% vs. periodo anterior</div>
     </div>
-    <canvas id="chartMensual" height="105"></canvas>
+    <div class="card">
+      <div class="kpi-label">TICKET PROMEDIO</div>
+      <div class="kpi-value">${{ "{:,.2f}".format(kpis.ventas.ticket_promedio) }}</div>
+      <div class="kpi-meta">+6.2% crecimiento</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">MERMA ESTIMADA</div>
+      <div class="kpi-value">{{ kpis.ventas.merma }}</div>
+      <div class="kpi-meta">-1.1% reducción</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">HORAS EXTRA MES</div>
+      <div class="kpi-value">{{ kpis.ventas.horas_extra }}</div>
+      <div class="kpi-meta warn">Autorizadas</div>
+    </div>
   </div>
 
-  <div class="card">
-    <div class="module-tag">RANKING</div>
-    <h2 style="font-size: 20px; margin-bottom: 18px;">Ventas por sucursal</h2>
-    <div style="display:flex; flex-direction:column; gap: 18px;">
-      {% for s in sucursales %}
-      <div>
-        <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
-          <span><span style="color:var(--text-light); margin-right:8px;">0{{ loop.index }}</span> {{ s.nombre }}</span>
-          <strong>${{ "{:,}".format(s.ventas) }}</strong>
+  <div class="grid-2-1">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 16px;">
+        <div>
+          <div class="module-tag">TENDENCIA COMERCIAL</div>
+          <h2 style="font-size: 20px;">Ingresos mensuales</h2>
         </div>
-        <div class="bar-track"><div class="bar-fill" style="width: {{ s.meta }}%;"></div></div>
+        <span style="font-family:'Playfair Display',serif; font-size: 22px; font-weight: 700; color: var(--green-primary);">${{ "{:,.0f}".format(kpis.ventas.ingreso_total / 1000) }}k</span>
       </div>
-      {% endfor %}
+      <canvas id="chartMensual" height="105"></canvas>
+    </div>
+
+    <div class="card">
+      <div class="module-tag">RANKING</div>
+      <h2 style="font-size: 20px; margin-bottom: 18px;">Ventas por sucursal</h2>
+      <div style="display:flex; flex-direction:column; gap: 18px;">
+        {% for s in sucursales %}
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
+            <span><span style="color:var(--text-light); margin-right:8px;">0{{ loop.index }}</span> {{ s.nombre }}</span>
+            <strong>${{ "{:,}".format(s.ventas) }}</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: {{ s.meta }}%;"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 2. REPORTE DE PRODUCCIÓN ================= -->
+<div id="vistaReporteProduccion" style="display: none;">
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">PIEZAS HORNEADAS</div>
+      <div class="kpi-value">{{ "{:,}".format(kpis.produccion.piezas_horneadas) }}</div>
+      <div class="kpi-meta">Piezas terminadas</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">LOTES TOTALES</div>
+      <div class="kpi-value">{{ kpis.produccion.lotes_totales }}</div>
+      <div class="kpi-meta">Órdenes de producción</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">COSTO MATERIA PRIMA</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(kpis.produccion.costo_materia_prima) }}</div>
+      <div class="kpi-meta">Consumo en ingredientes</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">EFICIENCIA DE HORNO</div>
+      <div class="kpi-value">{{ kpis.produccion.eficiencia }}</div>
+      <div class="kpi-meta" style="color:var(--green-primary);">Aprovechamiento de merma</div>
+    </div>
+  </div>
+
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="module-tag">RENDIMIENTO</div>
+      <h2 style="font-size: 20px; margin-bottom: 16px;">Recetas con mayor volumen de horneado</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>RECETA</th>
+            <th>LOTES ELABORADOS</th>
+            <th>PIEZAS PRODUCIDAS</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in kpis.produccion.top_recetas %}
+          <tr>
+            <td><strong>{{ r.nombre }}</strong></td>
+            <td>{{ r.lotes }} lotes</td>
+            <td><span class="pill pill-green">{{ r.piezas }} pzas.</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="module-tag">ALMACÉN</div>
+      <h2 style="font-size: 20px; margin-bottom: 16px;">Balance de materia prima</h2>
+      <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6; margin-bottom: 16px;">
+        La harina de trigo y mantequilla representan el 68% del costo total de insumos consumidos este ciclo.
+      </p>
+      <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); font-size: 13px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+          <span>Harina de trigo</span><strong>Alto consumo</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+          <span>Mantequilla de campo</span><strong>Nivel óptimo</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span>Cobertura de chocolate</span><strong>Controlado</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 3. REPORTE DE PERSONAL ================= -->
+<div id="vistaReportePersonal" style="display: none;">
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-label">TOTAL COLABORADORES</div>
+      <div class="kpi-value">{{ kpis.personal.total_colaboradores }}</div>
+      <div class="kpi-meta">En nómina activa</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">PRESUPUESTO SALARIOS</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(kpis.personal.presupuesto_salarios) }}</div>
+      <div class="kpi-meta">Gasto quincenal base</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">HORAS EXTRA PAGADAS</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(kpis.personal.horas_extra_monto) }}</div>
+      <div class="kpi-meta warn">Incidencias autorizadas</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">PUNTUALIDAD PROMEDIO</div>
+      <div class="kpi-value">{{ kpis.personal.asistencia_promedio }}</div>
+      <div class="kpi-meta" style="color:var(--green-primary);">Cumplimiento de horario</div>
+    </div>
+  </div>
+
+  <div class="grid-2-1">
+    <div class="card">
+      <div class="module-tag">DISTRIBUCIÓN DE TALENTO</div>
+      <h2 style="font-size: 20px; margin-bottom: 16px;">Personal y gasto por área</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ÁREA</th>
+            <th>EMPLEADOS</th>
+            <th>NÓMINA QUINCENAL</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for area in kpis.personal.nomina_areas %}
+          <tr>
+            <td><strong>{{ area.area }}</strong></td>
+            <td>{{ area.empleados }} colaboradores</td>
+            <td><strong>${{ "{:,.2f}".format(area.monto) }}</strong></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="module-tag">RESUMEN LABORAL</div>
+      <h2 style="font-size: 20px; margin-bottom: 16px;">Objetivos del equipo</h2>
+      <div style="display:flex; flex-direction:column; gap: 14px; font-size: 13px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom: 8px; border-bottom:1px solid var(--border-color);">
+          <span>Retención de talento</span><strong style="color:var(--green-primary);">96%</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom: 8px; border-bottom:1px solid var(--border-color);">
+          <span>Capacitación en inocuidad</span><strong>Completada</strong>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span>Vacantes en proceso</span><strong style="color:var(--amber-text);">3 abiertas</strong>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -64,24 +232,50 @@
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-  new Chart(document.getElementById('chartMensual'), {
-    type: 'line',
-    data: {
-      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
-      datasets: [{
-        data: [52000, 61000, 72000, 81000, 78000, 96000],
-        borderColor: '#2D4A3E',
-        backgroundColor: 'rgba(45, 74, 62, 0.12)',
-        fill: true,
-        tension: 0.4,
-        pointRadius: 0
-      }]
-    },
-    options: {
-      responsive: true,
-      plugins: { legend: { display: false } },
-      scales: { x: { grid: { display: false } }, y: { display: false } }
-    }
+  let chartInstance = null;
+
+  function inicializarGrafica() {
+    const canvas = document.getElementById('chartMensual');
+    if (!canvas) return;
+    chartInstance = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+        datasets: [{
+          data: [52000, 61000, 72000, 81000, 78000, 96000],
+          borderColor: '#2D4A3E',
+          backgroundColor: 'rgba(45, 74, 62, 0.12)',
+          fill: true,
+          tension: 0.4,
+          pointRadius: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: { grid: { display: false } }, y: { display: false } }
+      }
+    });
+  }
+
+  function cambiarTabReporte(tab) {
+    // 1. Alternar estilos de botones
+    const btnVentas = document.getElementById('tabBtnVentas');
+    const btnProd = document.getElementById('tabBtnProduccion');
+    const btnPers = document.getElementById('tabBtnPersonal');
+
+    btnVentas.className = tab === 'ventas' ? 'btn btn-primary' : 'btn btn-outline';
+    btnProd.className = tab === 'produccion' ? 'btn btn-primary' : 'btn btn-outline';
+    btnPers.className = tab === 'personal' ? 'btn btn-primary' : 'btn btn-outline';
+
+    // 2. Alternar visibilidad de contenedores
+    document.getElementById('vistaReporteVentas').style.display = tab === 'ventas' ? 'block' : 'none';
+    document.getElementById('vistaReporteProduccion').style.display = tab === 'produccion' ? 'block' : 'none';
+    document.getElementById('vistaReportePersonal').style.display = tab === 'personal' ? 'block' : 'none';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    inicializarGrafica();
   });
 </script>
 {% endblock %}

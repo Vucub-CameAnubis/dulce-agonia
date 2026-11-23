@@ -119,10 +119,51 @@
           <span>🔍</span>
           <input type="text" placeholder="Buscar venta, producto o ingrediente..." />
         </div>
-        <div class="topbar-actions">
+        <div class="topbar-actions" style="display:flex; align-items:center; gap:12px;">
           <span style="font-size: 12px; color: var(--text-muted);">
             Rol: <strong>{{ session.get('user_role', 'Invitado')|capitalize }}</strong>
           </span>
+
+          <!-- BOTÓN DE NOTIFICACIONES -->
+          <div style="position: relative;">
+            <button type="button" class="btn btn-outline" id="btnCampanaNotif" onclick="toggleNotificaciones(event)" style="padding: 8px 12px; position: relative; font-size: 14px; cursor: pointer;" title="Notificaciones del sistema">
+              🔔
+              {% if notificaciones_count > 0 %}
+              <span style="position: absolute; top: -5px; right: -5px; background: var(--terracotta); color: #FFFFFF; font-size: 10px; font-weight: 700; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
+                {{ notificaciones_count }}
+              </span>
+              {% endif %}
+            </button>
+
+            <!-- PANEL DESPLEGABLE DE NOTIFICACIONES -->
+            <div id="panelNotificaciones" style="display:none; position:absolute; right:0; top:46px; width:340px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:0 12px 28px rgba(0,0,0,0.14); z-index:100; padding:16px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--border-color);">
+                <strong style="font-size:14px; display:flex; align-items:center; gap:6px;">
+                  🔔 Notificaciones
+                </strong>
+                <span style="font-size:11px; color:var(--text-muted);">{{ notificaciones_count }} activas</span>
+              </div>
+
+              {% if notificaciones_lista %}
+              <div style="display:flex; flex-direction:column; gap:10px; max-height:300px; overflow-y:auto;">
+                {% for n in notificaciones_lista %}
+                <div style="display:flex; gap:10px; align-items:flex-start; padding:8px; background:var(--bg-soft); border-radius:var(--radius-sm); font-size:12px;">
+                  <span style="font-size:16px;">{{ n.icono }}</span>
+                  <div style="flex:1;">
+                    <div style="font-weight:600; color:var(--text-main); margin-bottom:2px;">{{ n.titulo }}</div>
+                    <div style="font-size:11px; color:var(--text-muted); line-height:1.4;">{{ n.detalle }}</div>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              {% else %}
+              <p style="text-align:center; color:var(--text-muted); font-size:12px; padding:20px 0;">
+                No hay alertas pendientes en este momento.
+              </p>
+              {% endif %}
+            </div>
+          </div>
+
           {% if session.get('user_role') in ['admin', 'cajero'] %}
           <a href="{{ url_for('ventas_pos') }}" class="btn btn-primary">+ Nueva venta</a>
           {% endif %}
@@ -146,5 +187,21 @@
     </div>
   </div>
   {% block scripts %}{% endblock %}
+  <script>
+    function toggleNotificaciones(e) {
+      if (e) e.stopPropagation();
+      const panel = document.getElementById('panelNotificaciones');
+      if (!panel) return;
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+
+    document.addEventListener('click', (e) => {
+      const panel = document.getElementById('panelNotificaciones');
+      const btn = document.getElementById('btnCampanaNotif');
+      if (panel && panel.style.display === 'block' && !panel.contains(e.target) && !btn.contains(e.target)) {
+        panel.style.display = 'none';
+      }
+    });
+  </script>
 </body>
 </html>
