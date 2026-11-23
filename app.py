@@ -94,37 +94,73 @@ def resumen():
 
 @app.route("/ventas")
 def ventas_pos():
+    sucursal_id = request.args.get("sucursal_id", 1, type=int)
     conn = get_db()
-    productos = conn.execute("SELECT * FROM productos").fetchall()
+
+    # Catálogo de sucursales
+    sucursales = conn.execute("SELECT id, nombre FROM sucursales ORDER BY id").fetchall()
+
+    # Productos disponibles
+    productos = conn.execute("SELECT * FROM productos ORDER BY categoria, nombre").fetchall()
+
+    # Consultar último corte de caja de esta sucursal para delimitar el turno
+    ultimo_corte = conn.execute(
+        "SELECT creado_en, fondo_inicial FROM cortes_caja WHERE sucursal_id = ? ORDER BY id DESC LIMIT 1",
+        (sucursal_id,),
+    ).fetchone()
+
+    if ultimo_corte:
+        condicion_turno = "v.sucursal_id = ? AND v.creado_en > ?"
+        params_turno = (sucursal_id, ultimo_corte["creado_en"])
+        fondo_caja = float(ultimo_corte["fondo_inicial"])
+    else:
+        condicion_turno = "v.sucursal_id = ? AND date(v.creado_en, 'localtime') = date('now', 'localtime')"
+        params_turno = (sucursal_id,)
+        fondo_caja = 1500.00
+
     ventas_rows = conn.execute(
         """
-        SELECT v.id, strftime('%H:%M', v.creado_en) AS hora, s.nombre AS sucursal,
+        SELECT v.id, strftime('%H:%M', datetime(v.creado_en, 'localtime')) AS hora, s.nombre AS sucursal,
                v.metodo_pago, v.piezas_totales AS piezas, v.total
         FROM ventas v
         JOIN sucursales s ON s.id = v.sucursal_id
+        WHERE v.sucursal_id = ?
         ORDER BY v.id DESC LIMIT 15
-        """
+        """,
+        (sucursal_id,),
     ).fetchall()
 
     efectivo = conn.execute(
-        "SELECT COALESCE(SUM(total), 0) FROM ventas WHERE metodo_pago = 'Efectivo'"
+        f"SELECT COALESCE(SUM(total), 0) FROM ventas v WHERE {condicion_turno} AND v.metodo_pago = 'Efectivo'",
+        params_turno,
     ).fetchone()[0]
+
     tarjeta = conn.execute(
-        "SELECT COALESCE(SUM(total), 0) FROM ventas WHERE metodo_pago != 'Efectivo'"
+        f"SELECT COALESCE(SUM(total), 0) FROM ventas v WHERE {condicion_turno} AND v.metodo_pago != 'Efectivo'",
+        params_turno,
     ).fetchone()[0]
-    tickets = conn.execute("SELECT COUNT(*) FROM ventas").fetchone()[0]
+
+    tickets = conn.execute(
+        f"SELECT COUNT(*) FROM ventas v WHERE {condicion_turno}",
+        params_turno,
+    ).fetchone()[0]
+
     conn.close()
 
-    total_ventas = efectivo + tarjeta
+    total_ventas = float(efectivo + tarjeta)
     turno = {
+        "sucursal_id": sucursal_id,
         "total_ventas": total_ventas,
-        "efectivo_caja": 1500.00 + efectivo,
-        "tarjeta_caja": tarjeta,
+        "efectivo_caja": fondo_caja + float(efectivo),
+        "tarjeta_caja": float(tarjeta),
         "num_tickets": tickets,
         "ticket_promedio": (total_ventas / tickets) if tickets else 0.0,
+        "fondo_inicial": fondo_caja,
     }
     return render_template(
         "ventas_pos.html",
+        sucursales=sucursales,
+        sucursal_id=sucursal_id,
         productos=productos,
         ventas_recientes=ventas_rows,
         turno=turno,
@@ -134,55 +170,162 @@ def ventas_pos():
 @app.route("/api/ventas", methods=["POST"])
 def api_registrar_venta():
     data = request.get_json()
+    if not data:
+        return jsonify({"error": "Petición inválida o cuerpo vacío"}), 400
+
     items = data.get("items", [])
     if not items:
-        return jsonify({"error": "Carrito vacío"}), 400
+        return jsonify({"error": "El carrito está vacío"}), 400
 
-    piezas = sum(i["cantidad"] for i in items)
-    total = float(data["total"])
+    sucursal_id = data.get("sucursal_id")
+    metodo_pago = data.get("metodo_pago", "Efectivo")
+
+    if not sucursal_id:
+        return jsonify({"error": "Sucursal no especificada"}), 400
 
     conn = get_db()
     cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO ventas (sucursal_id, metodo_pago, total, piezas_totales) VALUES (?, ?, ?, ?)",
-        (data["sucursal_id"], data["metodo_pago"], total, piezas),
-    )
-    venta_id = cur.lastrowid
 
-    for item in items:
-        cur.execute(
-            "INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)",
-            (venta_id, item["id"], item["cantidad"], item["precio"]),
-        )
-        cur.execute(
-            "UPDATE productos SET stock = MAX(0, stock - ?) WHERE id = ?",
-            (item["cantidad"], item["id"]),
-        )
+    try:
+        # Validación de existencia de sucursal
+        sucursal = cur.execute(
+            "SELECT id FROM sucursales WHERE id = ?", (sucursal_id,)
+        ).fetchone()
+        if not sucursal:
+            conn.close()
+            return jsonify({"error": "Sucursal no válida"}), 404
 
-    conn.commit()
-    conn.close()
-    return jsonify({"ok": True, "venta_id": venta_id})
+        total_calculado = 0.0
+        piezas_totales = 0
+        items_procesados = []
+
+        # Validar productos y existencias desde la base de datos
+        for item in items:
+            prod_id = item.get("id")
+            cant = int(item.get("cantidad", 0))
+
+            if cant <= 0:
+                conn.close()
+                return jsonify({"error": f"Cantidad no válida para producto ID {prod_id}"}), 400
+
+            prod = cur.execute(
+                "SELECT id, nombre, precio, stock FROM productos WHERE id = ?",
+                (prod_id,),
+            ).fetchone()
+
+            if not prod:
+                conn.close()
+                return jsonify({"error": f"El producto con ID {prod_id} no existe"}), 404
+
+            if prod["stock"] < cant:
+                conn.close()
+                return jsonify({
+                    "error": f"Stock insuficiente para '{prod['nombre']}'. Disponible: {prod['stock']}, Solicitado: {cant}"
+                }), 400
+
+            precio_unitario = float(prod["precio"])
+            subtotal = precio_unitario * cant
+            total_calculado += subtotal
+            piezas_totales += cant
+
+            items_procesados.append({
+                "id": prod["id"],
+                "precio": precio_unitario,
+                "cantidad": cant,
+            })
+
+        # Insertar registro de venta
+        cur.execute(
+            "INSERT INTO ventas (sucursal_id, metodo_pago, total, piezas_totales) VALUES (?, ?, ?, ?)",
+            (sucursal_id, metodo_pago, round(total_calculado, 2), piezas_totales),
+        )
+        venta_id = cur.lastrowid
+
+        # Insertar detalle de venta y descontar stock
+        for item in items_procesados:
+            cur.execute(
+                "INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)",
+                (venta_id, item["id"], item["cantidad"], item["precio"]),
+            )
+            cur.execute(
+                "UPDATE productos SET stock = stock - ? WHERE id = ?",
+                (item["cantidad"], item["id"]),
+            )
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({
+            "ok": True,
+            "venta_id": venta_id,
+            "total": round(total_calculado, 2),
+            "piezas": piezas_totales,
+        })
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return jsonify({"error": f"Error al procesar la venta: {str(e)}"}), 500
 
 
 @app.route("/api/corte-caja", methods=["POST"])
 def api_corte_caja():
     data = request.get_json()
-    contado = float(data["efectivo_contado"])
+    if not data or "efectivo_contado" not in data or "sucursal_id" not in data:
+        return jsonify({"error": "Datos incompletos para el corte de caja"}), 400
+
+    try:
+        contado = float(data["efectivo_contado"])
+        sucursal_id = int(data["sucursal_id"])
+    except (ValueError, TypeError):
+        return jsonify({"error": "Formato numérico no válido"}), 400
 
     conn = get_db()
-    efectivo = conn.execute(
-        "SELECT COALESCE(SUM(total), 0) FROM ventas WHERE metodo_pago = 'Efectivo'"
-    ).fetchone()[0]
-    esperado = 1500.00 + efectivo
-    diferencia = contado - esperado
+    try:
+        ultimo_corte = conn.execute(
+            "SELECT creado_en, fondo_inicial FROM cortes_caja WHERE sucursal_id = ? ORDER BY id DESC LIMIT 1",
+            (sucursal_id,),
+        ).fetchone()
 
-    conn.execute(
-        "INSERT INTO cortes_caja (sucursal_id, efectivo_esperado, efectivo_contado, diferencia) VALUES (?, ?, ?, ?)",
-        (data["sucursal_id"], esperado, contado, diferencia),
-    )
-    conn.commit()
-    conn.close()
-    return jsonify({"ok": True, "diferencia": diferencia})
+        if ultimo_corte:
+            efectivo_ventas = conn.execute(
+                """
+                SELECT COALESCE(SUM(total), 0) FROM ventas
+                WHERE sucursal_id = ? AND creado_en > ? AND metodo_pago = 'Efectivo'
+                """,
+                (sucursal_id, ultimo_corte["creado_en"]),
+            ).fetchone()[0]
+            fondo_inicial = float(ultimo_corte["fondo_inicial"])
+        else:
+            efectivo_ventas = conn.execute(
+                """
+                SELECT COALESCE(SUM(total), 0) FROM ventas
+                WHERE sucursal_id = ? AND date(creado_en, 'localtime') = date('now', 'localtime') AND metodo_pago = 'Efectivo'
+                """,
+                (sucursal_id,),
+            ).fetchone()[0]
+            fondo_inicial = 1500.00
+
+        esperado = fondo_inicial + float(efectivo_ventas)
+        diferencia = contado - esperado
+
+        conn.execute(
+            "INSERT INTO cortes_caja (sucursal_id, fondo_inicial, efectivo_esperado, efectivo_contado, diferencia) VALUES (?, ?, ?, ?, ?)",
+            (sucursal_id, fondo_inicial, round(esperado, 2), round(contado, 2), round(diferencia, 2)),
+        )
+        conn.commit()
+        conn.close()
+
+        return jsonify({
+            "ok": True,
+            "esperado": round(esperado, 2),
+            "contado": round(contado, 2),
+            "diferencia": round(diferencia, 2),
+        })
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return jsonify({"error": f"Error al registrar corte de caja: {str(e)}"}), 500
 
 
 @app.route("/sucursales")

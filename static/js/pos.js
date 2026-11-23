@@ -1,11 +1,21 @@
 let carrito = [];
 
-function agregarAlCarrito(id, nombre, precio) {
+function agregarAlCarrito(id, nombre, precio, stockMaximo) {
+  const stock = typeof stockMaximo === 'number' ? stockMaximo : 9999;
+  if (stock <= 0) {
+    alert(`El producto "${nombre}" está agotado.`);
+    return;
+  }
+
   const existente = carrito.find(item => item.id === id);
   if (existente) {
+    if (existente.cantidad >= stock) {
+      alert(`No puedes agregar más piezas de "${nombre}". Stock disponible: ${stock}`);
+      return;
+    }
     existente.cantidad += 1;
   } else {
-    carrito.push({ id, nombre, precio, cantidad: 1 });
+    carrito.push({ id, nombre, precio, cantidad: 1, stockMaximo: stock });
   }
   renderCarrito();
 }
@@ -13,6 +23,12 @@ function agregarAlCarrito(id, nombre, precio) {
 function cambiarCantidad(id, delta) {
   const item = carrito.find(i => i.id === id);
   if (!item) return;
+
+  if (delta > 0 && item.cantidad >= item.stockMaximo) {
+    alert(`No puedes agregar más piezas de "${item.nombre}". Stock disponible: ${item.stockMaximo}`);
+    return;
+  }
+
   item.cantidad += delta;
   if (item.cantidad <= 0) {
     carrito = carrito.filter(i => i.id !== id);
@@ -22,12 +38,15 @@ function cambiarCantidad(id, delta) {
 
 function vaciarCarrito() {
   carrito = [];
-  document.getElementById('montoRecibido').value = '';
+  const montoInput = document.getElementById('montoRecibido');
+  if (montoInput) montoInput.value = '';
   renderCarrito();
 }
 
 function renderCarrito() {
   const contenedor = document.getElementById('listaCarrito');
+  if (!contenedor) return;
+
   if (carrito.length === 0) {
     contenedor.innerHTML = `<p style="text-align:center; color: var(--text-muted); font-size: 13px; padding: 48px 0;">Haz clic en un producto para agregarlo al ticket.</p>`;
     document.getElementById('posSubtotal').textContent = '$0.00';
@@ -62,8 +81,11 @@ function renderCarrito() {
 }
 
 function calcularCambio() {
-  const metodo = document.getElementById('metodoPago').value;
+  const metodoElem = document.getElementById('metodoPago');
   const bloqueEfectivo = document.getElementById('bloqueEfectivo');
+  if (!metodoElem || !bloqueEfectivo) return;
+
+  const metodo = metodoElem.value;
   bloqueEfectivo.style.display = metodo === 'Efectivo' ? 'grid' : 'none';
 
   const total = carrito.reduce((acc, i) => acc + i.precio * i.cantidad, 0);
@@ -90,58 +112,92 @@ async function procesarVenta() {
   const payload = {
     sucursal_id: parseInt(document.getElementById('sucursalPOS').value),
     metodo_pago: metodo,
-    items: carrito,
-    total: total
+    items: carrito.map(i => ({ id: i.id, cantidad: i.cantidad })),
   };
 
-  const resp = await fetch('/api/ventas', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
+  try {
+    const resp = await fetch('/api/ventas', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
 
-  if (resp.ok) {
-    alert('Venta registrada correctamente.');
-    window.location.reload();
+    const resData = await resp.json();
+    if (resp.ok) {
+      alert(`¡Venta registrada con éxito!\nFolio: #${String(resData.venta_id).padStart(4, '0')}\nTotal cobrado: $${resData.total.toFixed(2)}\nPiezas: ${resData.piezas}`);
+      window.location.reload();
+    } else {
+      alert(`Error al registrar la venta:\n${resData.error || 'Ocurrió un error inesperado'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión con el servidor: ${err.message}`);
   }
 }
 
 function abrirModalCorte() {
-  document.getElementById('modalCorte').style.display = 'grid';
+  const modal = document.getElementById('modalCorte');
+  if (modal) modal.style.display = 'grid';
 }
 
 function cerrarModalCorte() {
-  document.getElementById('modalCorte').style.display = 'none';
+  const modal = document.getElementById('modalCorte');
+  if (modal) modal.style.display = 'none';
 }
 
 async function guardarCorteCaja() {
-  const contado = parseFloat(document.getElementById('efectivoContado').value);
-  if (isNaN(contado)) {
-    alert('Ingresa el monto contado en caja.');
+  const contadoInput = document.getElementById('efectivoContado');
+  const contado = parseFloat(contadoInput.value);
+
+  if (isNaN(contado) || contado < 0) {
+    alert('Ingresa un monto válido de efectivo contado en caja.');
     return;
   }
-  const resp = await fetch('/api/corte-caja', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      sucursal_id: parseInt(document.getElementById('sucursalPOS').value),
-      efectivo_contado: contado
-    })
-  });
-  const data = await resp.json();
-  if (resp.ok) {
-    alert(`Corte registrado. Diferencia: $${data.diferencia.toFixed(2)}`);
-    cerrarModalCorte();
+
+  try {
+    const resp = await fetch('/api/corte-caja', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sucursal_id: parseInt(document.getElementById('sucursalPOS').value),
+        efectivo_contado: contado
+      })
+    });
+
+    const data = await resp.json();
+    if (resp.ok) {
+      const signo = data.diferencia >= 0 ? '+' : '';
+      alert(`Corte de caja registrado con éxito.\n` +
+            `Esperado en sistema: $${data.esperado.toFixed(2)}\n` +
+            `Contado en físico:  $${data.contado.toFixed(2)}\n` +
+            `Diferencia:         ${signo}$${data.diferencia.toFixed(2)}`);
+      cerrarModalCorte();
+      window.location.reload();
+    } else {
+      alert(`Error en corte de caja:\n${data.error || 'Ocurrió un error inesperado'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión con el servidor: ${err.message}`);
   }
 }
 
-document.querySelectorAll('.filter-cat').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.filter-cat').forEach(b => b.className = 'btn btn-outline filter-cat');
-    btn.className = 'btn btn-primary filter-cat';
-    const cat = btn.dataset.cat;
-    document.querySelectorAll('.producto-item').forEach(card => {
-      card.style.display = (cat === 'todos' || card.dataset.categoria === cat) ? 'block' : 'none';
+// Selector de sucursal en POS: actualiza la vista con la sucursal seleccionada
+document.addEventListener('DOMContentLoaded', () => {
+  const selectSucursal = document.getElementById('sucursalPOS');
+  if (selectSucursal) {
+    selectSucursal.addEventListener('change', (e) => {
+      window.location.href = `/ventas?sucursal_id=${e.target.value}`;
+    });
+  }
+
+  // Filtros de categoría de producto
+  document.querySelectorAll('.filter-cat').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-cat').forEach(b => b.className = 'btn btn-outline filter-cat');
+      btn.className = 'btn btn-primary filter-cat';
+      const cat = btn.dataset.cat;
+      document.querySelectorAll('.producto-item').forEach(card => {
+        card.style.display = (cat === 'todos' || card.dataset.categoria === cat) ? 'block' : 'none';
+      });
     });
   });
 });

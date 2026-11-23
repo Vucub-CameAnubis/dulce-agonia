@@ -12,10 +12,9 @@
   </div>
   <div style="display:flex; gap: 10px;">
     <select id="sucursalPOS" class="select-control" style="width: auto;">
-      <option value="1">Sucursal Centro</option>
-      <option value="2">Sucursal Las Flores</option>
-      <option value="3">Sucursal San Miguel</option>
-      <option value="4">Sucursal La Alameda</option>
+      {% for s in sucursales %}
+      <option value="{{ s.id }}" {% if s.id == sucursal_id %}selected{% endif %}>{{ s.nombre }}</option>
+      {% endfor %}
     </select>
     <button type="button" onclick="abrirModalCorte()" class="btn btn-outline">🧾 Corte de caja</button>
   </div>
@@ -65,11 +64,13 @@
     <div id="gridProductosPOS" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px;">
       {% for p in productos %}
       <div class="card producto-item" data-categoria="{{ p.categoria }}"
-           onclick="agregarAlCarrito({{ p.id }}, '{{ p.nombre }}', {{ p.precio }})"
-           style="padding: 16px; cursor: pointer; transition: all 0.15s ease; background-color: var(--bg-cream);">
+           {% if p.stock > 0 %}onclick="agregarAlCarrito({{ p.id }}, '{{ p.nombre }}', {{ p.precio }}, {{ p.stock }})"{% endif %}
+           style="padding: 16px; cursor: {% if p.stock > 0 %}pointer{% else %}not-allowed; opacity: 0.55{% endif %}; transition: all 0.15s ease; background-color: var(--bg-cream);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
           <span class="pill pill-amber" style="font-size: 10px;">{{ p.categoria }}</span>
-          <span style="font-size: 11px; color: var(--text-muted);">Stock: {{ p.stock }}</span>
+          <span style="font-size: 11px; color: {% if p.stock <= 0 %}var(--terracotta); font-weight:700{% else %}var(--text-muted){% endif %};">
+            {% if p.stock <= 0 %}Agotado{% else %}Stock: {{ p.stock }}{% endif %}
+          </span>
         </div>
         <div style="font-weight: 600; font-size: 14px; margin-bottom: 6px;">{{ p.nombre }}</div>
         <div style="font-family:'Playfair Display',serif; font-size: 20px; font-weight: 700; color: var(--green-primary);">
@@ -184,7 +185,7 @@
 
     <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 13px;">
       <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
-        <span>Fondo inicial de caja:</span><strong>$1,500.00</strong>
+        <span>Fondo inicial de caja:</span><strong>${{ "{:,.2f}".format(turno.fondo_inicial) }}</strong>
       </div>
       <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
         <span>Ventas en efectivo esperado:</span><strong id="corteEsperado">${{ "{:,.2f}".format(turno.efectivo_caja) }}</strong>
