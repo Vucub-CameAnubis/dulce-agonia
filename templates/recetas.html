@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% set active_page = 'recetas' %}
+{% block title %}Catálogo de Recetas · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN</div>
+    <h1 class="page-title">Catálogo de recetas</h1>
+    <p class="page-subtitle">Estandariza ingredientes, rendimientos, costos y procesos de elaboración.</p>
+  </div>
+  <button class="btn btn-primary">+ Nueva receta</button>
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; gap: 12px; flex-wrap:wrap;">
+  <div style="display:flex; gap: 12px; flex:1; max-width: 520px;">
+    <input type="text" class="input-control" placeholder="🔍 Buscar receta..." />
+    <select class="select-control" style="width: 210px;">
+      <option>Todas las categorías</option>
+      <option>Producto estrella</option>
+      <option>Pan dulce</option>
+      <option>Pan blanco</option>
+      <option>Repostería</option>
+    </select>
+  </div>
+  <span style="font-size: 12px; color: var(--text-muted);">{{ recetas|length }} recetas registradas</span>
+</div>
+
+<div class="card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>RECETA</th>
+        <th>RENDIMIENTO</th>
+        <th>COSTO / LOTE</th>
+        <th>ESTADO</th>
+        <th style="width: 24px;"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in recetas %}
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap: 12px;">
+            <div class="kpi-icon amber">🥐</div>
+            <div>
+              <strong>{{ r.nombre }}</strong>
+              <div style="font-size: 11px; color: var(--text-muted);">{{ r.categoria }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ r.rendimiento }}</td>
+        <td><strong>${{ "{:,.2f}".format(r.costo_lote) }}</strong></td>
+        <td>
+          {% if r.estado == 'Activa' %}
+            <span class="pill pill-green">Activa</span>
+          {% else %}
+            <span class="pill pill-gray">Borrador</span>
+          {% endif %}
+        </td>
+        <td style="color: var(--text-muted);">›</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

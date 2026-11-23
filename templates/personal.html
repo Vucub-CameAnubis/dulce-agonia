@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% set active_page = 'personal' %}
+{% block title %}Empleados y Asistencias · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 3 · PERSONAL</div>
+    <h1 class="page-title">Empleados y asistencias</h1>
+    <p class="page-subtitle">Consulta expedientes, turnos y registros de entrada de todo el equipo.</p>
+  </div>
+  <button class="btn btn-primary">+ Nuevo empleado</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">COLABORADORES</div><div class="kpi-value">24</div><div class="kpi-meta">21 activos hoy</div></div>
+  <div class="card"><div class="kpi-label">ASISTENCIA HOY</div><div class="kpi-value">87.5%</div><div class="kpi-meta">Dentro del objetivo</div></div>
+  <div class="card"><div class="kpi-label">RETARDOS</div><div class="kpi-value">2</div><div class="kpi-meta warn">Requieren seguimiento</div></div>
+  <div class="card"><div class="kpi-label">VACANTES</div><div class="kpi-value">3</div><div class="kpi-meta" style="color:var(--amber-text);">2 producción · 1 ventas</div></div>
+</div>
+
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:12px;">
+    <div>
+      <div class="module-tag">REGISTRO DE HOY</div>
+      <h2 style="font-size: 20px;">Asistencia por colaborador</h2>
+    </div>
+    <input type="text" class="input-control" placeholder="🔍 Buscar empleado..." style="width: 240px;" />
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>COLABORADOR</th>
+        <th>SUCURSAL / ÁREA</th>
+        <th>ENTRADA</th>
+        <th>ESTADO</th>
+        <th style="width:24px;"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in empleados %}
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap: 12px;">
+            <div class="avatar" style="background: var(--green-light);">{{ e.iniciales }}</div>
+            <div>
+              <strong>{{ e.nombre }}</strong>
+              <div style="font-size: 11px; color: var(--text-muted);">{{ e.puesto }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ e.area }}</td>
+        <td><strong>{{ e.entrada }}</strong></td>
+        <td>
+          {% if e.estado == 'Presente' %}<span class="pill pill-green">Presente</span>
+          {% elif e.estado == 'Retardo' %}<span class="pill pill-amber">Retardo</span>
+          {% else %}<span class="pill pill-red">Ausente</span>{% endif %}
+        </td>
+        <td style="color:var(--text-muted);">›</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

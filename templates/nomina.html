@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% set active_page = 'nomina' %}
+{% block title %}Horas Extra y Nómina · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 3 · PERSONAL</div>
+    <h1 class="page-title">Horas extra y nómina</h1>
+    <p class="page-subtitle">Autoriza incidencias y prepara la información para el pago de salarios.</p>
+  </div>
+  <button class="btn btn-primary">+ Procesar nómina</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">NÓMINA ESTIMADA</div><div class="kpi-value">$126,480</div><div class="kpi-meta">Periodo 01–15 junio</div></div>
+  <div class="card"><div class="kpi-label">HORAS EXTRA</div><div class="kpi-value">64.5 h</div><div class="kpi-meta warn">$6,870 adicionales</div></div>
+  <div class="card"><div class="kpi-label">POR AUTORIZAR</div><div class="kpi-value">4 solicitudes</div><div class="kpi-meta" style="color:var(--amber-text);">12.5 horas pendientes</div></div>
+  <div class="card"><div class="kpi-label">PRÓXIMO PAGO</div><div class="kpi-value">15 Jun</div><div class="kpi-meta">En 3 días</div></div>
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div class="module-tag">SOLICITUDES</div>
+    <h2 style="font-size: 20px; margin-bottom: 14px;">Horas extra pendientes</h2>
+    <table class="data-table">
+      <tbody>
+        {% for sol in solicitudes %}
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap: 12px;">
+              <div class="avatar">{{ sol.iniciales }}</div>
+              <div>
+                <strong>{{ sol.nombre }}</strong>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ sol.area }} · {{ sol.horas }} h</div>
+              </div>
+            </div>
+          </td>
+          <td style="text-align:right;"><strong>${{ sol.monto }}</strong></td>
+          <td style="width: 90px; text-align:right;">
+            <button class="btn" style="padding: 6px 10px; border-radius: 50%; background: var(--terracotta-soft); color: var(--terracotta);">✕</button>
+            <button class="btn" style="padding: 6px 10px; border-radius: 50%; background: var(--green-light); color: var(--green-primary);">✓</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+    <div>
+      <div class="module-tag">RESUMEN</div>
+      <h2 style="font-size: 20px; margin-bottom: 18px;">Nómina por área</h2>
+
+      <div style="display:flex; flex-direction:column; gap: 18px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+            <div><strong>Producción</strong><div style="font-size:11px; color:var(--text-muted);">46% del total</div></div>
+            <strong>$58,240</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 46%;"></div></div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+            <div><strong>Sucursales</strong><div style="font-size:11px; color:var(--text-muted);">42% del total</div></div>
+            <strong>$52,780</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 42%;"></div></div>
+        </div>
+
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+            <div><strong>Distribución</strong><div style="font-size:11px; color:var(--text-muted);">12% del total</div></div>
+            <strong>$15,460</strong>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width: 12%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <a href="#" class="btn btn-outline" style="width:100%; justify-content:center; margin-top: 20px;">› Revisar desglose completo</a>
+  </div>
+</div>
+{% endblock %}

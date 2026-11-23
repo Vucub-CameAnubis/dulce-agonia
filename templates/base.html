@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Dulce Agonía · Gestión{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- BARRA LATERAL STICKY -->
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-badge">da</div>
+          <div class="brand-text">
+            <strong>dulce agonía</strong>
+            <span>PANADERÍA &amp; REPOSTERÍA</span>
+          </div>
+        </div>
+
+        <div class="nav-group-label">OPERACIÓN Y GERENCIA</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{{ url_for('resumen') }}" class="nav-link {% if active_page == 'resumen' %}active{% endif %}">
+              <span class="nav-link-left">⊞ Resumen</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('ventas_pos') }}" class="nav-link {% if active_page == 'ventas' %}active{% endif %}">
+              <span class="nav-link-left">🛒 Punto de Venta</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('sucursales') }}" class="nav-link {% if active_page == 'sucursales' %}active{% endif %}">
+              <span class="nav-link-left">🏪 Sucursales</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('reportes') }}" class="nav-link {% if active_page == 'reportes' %}active{% endif %}">
+              <span class="nav-link-left">📊 Reportes</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('recetas') }}" class="nav-link {% if active_page == 'recetas' %}active{% endif %}">
+              <span class="nav-link-left">🥐 Recetas</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('produccion') }}" class="nav-link {% if active_page == 'produccion' %}active{% endif %}">
+              <span class="nav-link-left">📦 Producción</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('personal') }}" class="nav-link {% if active_page == 'personal' %}active{% endif %}">
+              <span class="nav-link-left">👥 Personal</span>
+            </a>
+          </li>
+          <li>
+            <a href="{{ url_for('nomina') }}" class="nav-link {% if active_page == 'nomina' %}active{% endif %}">
+              <span class="nav-link-left">🕒 Nómina</span>
+              <span class="badge-count">4</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="nav-group-label" style="margin-top: 16px;">SISTEMA</div>
+        <ul class="nav-list">
+          <li>
+            <a href="{{ url_for('login') }}" class="nav-link">
+              <span class="nav-link-left">⚙ Cerrar sesión</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="promo-box">
+          <div class="eyebrow">PRÓXIMO PASO</div>
+          <h4>Nueva sucursal</h4>
+          <p>Planeación para Plaza Oriente, a 15 km de producción.</p>
+          <div class="progress-mini"><span style="width: 62%;"></span></div>
+          <span style="font-size: 10px; color: #A5B0AA;">62% completado</span>
+        </div>
+
+        <div class="user-card">
+          <div class="user-info">
+            <div class="avatar">AM</div>
+            <div>
+              <div style="font-size: 13px; font-weight: 600;">Ana Martínez</div>
+              <div style="font-size: 11px; color: #A5B0AA;">Propietaria</div>
+            </div>
+          </div>
+          <span style="color: #A5B0AA;">›</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="search-bar">
+          <span>🔍</span>
+          <input type="text" placeholder="Buscar venta, producto o empleado..." />
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-outline" style="padding: 8px 12px;">🔔</button>
+          <a href="{{ url_for('ventas_pos') }}" class="btn btn-primary">+ Nueva venta</a>
+        </div>
+      </header>
+
+      <main class="content">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

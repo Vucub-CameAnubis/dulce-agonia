@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% set active_page = 'ventas' %}
+
+{% block title %}Punto de Venta y Caja · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 4 · OPERACIÓN COMERCIAL</div>
+    <h1 class="page-title">Punto de Venta (POS)</h1>
+    <p class="page-subtitle">Registra ventas en mostrador, emite tickets y realiza el corte de caja por turno.</p>
+  </div>
+  <div style="display:flex; gap: 10px;">
+    <select id="sucursalPOS" class="select-control" style="width: auto;">
+      <option value="1">Sucursal Centro</option>
+      <option value="2">Sucursal Las Flores</option>
+      <option value="3">Sucursal San Miguel</option>
+      <option value="4">Sucursal La Alameda</option>
+    </select>
+    <button type="button" onclick="abrirModalCorte()" class="btn btn-outline">🧾 Corte de caja</button>
+  </div>
+</div>
+
+<!-- KPIs DEL TURNO ACTUAL -->
+<div class="kpi-grid">
+  <div class="card">
+    <div class="kpi-label">VENTAS EN TURNO</div>
+    <div class="kpi-value" id="kpiTurnoTotal">${{ "{:,.2f}".format(turno.total_ventas) }}</div>
+    <div class="kpi-meta">{{ turno.num_tickets }} tickets emitidos hoy</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">EFECTIVO EN CAJA</div>
+    <div class="kpi-value" id="kpiEfectivoCaja">${{ "{:,.2f}".format(turno.efectivo_caja) }}</div>
+    <div class="kpi-meta muted">Incluye $1,500.00 de fondo inicial</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">PAGOS CON TARJETA / TRANSFERENCIA</div>
+    <div class="kpi-value" id="kpiTarjetaCaja">${{ "{:,.2f}".format(turno.tarjeta_caja) }}</div>
+    <div class="kpi-meta">Terminal bancaria activa</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">TICKET PROMEDIO</div>
+    <div class="kpi-value">${{ "{:,.2f}".format(turno.ticket_promedio) }}</div>
+    <div class="kpi-meta">Turno Matutino · Caja 01</div>
+  </div>
+</div>
+
+<!-- INTERFAZ DIVIDIDA: CATÁLOGO DE PRODUCTOS (IZQ) + TICKET / COBRO (DER) -->
+<div class="grid-2-1">
+  <!-- CATÁLOGO RÁPIDO -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap;">
+      <div>
+        <div class="module-tag">CATÁLOGO DE MOSTRADOR</div>
+        <h2 style="font-size: 20px;">Selecciona piezas</h2>
+      </div>
+      <div style="display:flex; gap: 8px;">
+        <button type="button" class="btn btn-primary filter-cat" data-cat="todos" style="padding: 6px 12px; font-size: 12px;">Todos</button>
+        <button type="button" class="btn btn-outline filter-cat" data-cat="Pan dulce" style="padding: 6px 12px; font-size: 12px;">Pan dulce</button>
+        <button type="button" class="btn btn-outline filter-cat" data-cat="Pan blanco" style="padding: 6px 12px; font-size: 12px;">Pan blanco</button>
+        <button type="button" class="btn btn-outline filter-cat" data-cat="Repostería" style="padding: 6px 12px; font-size: 12px;">Repostería</button>
+      </div>
+    </div>
+
+    <div id="gridProductosPOS" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px;">
+      {% for p in productos %}
+      <div class="card producto-item" data-categoria="{{ p.categoria }}"
+           onclick="agregarAlCarrito({{ p.id }}, '{{ p.nombre }}', {{ p.precio }})"
+           style="padding: 16px; cursor: pointer; transition: all 0.15s ease; background-color: var(--bg-cream);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+          <span class="pill pill-amber" style="font-size: 10px;">{{ p.categoria }}</span>
+          <span style="font-size: 11px; color: var(--text-muted);">Stock: {{ p.stock }}</span>
+        </div>
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 6px;">{{ p.nombre }}</div>
+        <div style="font-family:'Playfair Display',serif; font-size: 20px; font-weight: 700; color: var(--green-primary);">
+          ${{ "{:,.2f}".format(p.precio) }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TICKET ACTIVO Y COBRO -->
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border-color);">
+        <div>
+          <div class="module-tag">TICKET EN CURSO</div>
+          <h2 style="font-size: 20px;">Orden #{{ turno.num_tickets + 1 }}</h2>
+        </div>
+        <button type="button" onclick="vaciarCarrito()" style="background:none; border:none; color: var(--terracotta); font-size: 12px; font-weight: 600; cursor: pointer;">
+          Limpiar
+        </button>
+      </div>
+
+      <div id="listaCarrito" style="min-height: 190px; max-height: 280px; overflow-y: auto; margin-bottom: 16px;">
+        <p style="text-align:center; color: var(--text-muted); font-size: 13px; padding: 48px 0;">
+          Haz clic en un producto para agregarlo al ticket.
+        </p>
+      </div>
+    </div>
+
+    <div style="border-top: 1px solid var(--border-color); padding-top: 14px;">
+      <div style="display:flex; justify-content:space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 6px;">
+        <span>Subtotal</span>
+        <span id="posSubtotal">$0.00</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 14px;">
+        <strong style="font-size: 15px;">Total a cobrar</strong>
+        <span id="posTotal" style="font-family:'Playfair Display',serif; font-size: 28px; font-weight: 700; color: var(--green-primary);">$0.00</span>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">MÉTODO DE PAGO</label>
+        <select id="metodoPago" class="select-control" onchange="calcularCambio()">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Tarjeta">Tarjeta de débito / crédito</option>
+          <option value="Transferencia">Transferencia SPEI</option>
+        </select>
+      </div>
+
+      <div id="bloqueEfectivo" style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">RECIBIDO ($)</label>
+          <input type="number" id="montoRecibido" class="input-control" placeholder="0.00" oninput="calcularCambio()" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">CAMBIO</label>
+          <input type="text" id="montoCambio" class="input-control" value="$0.00" readonly style="background: var(--bg-soft); font-weight: 700;" />
+        </div>
+      </div>
+
+      <button type="button" onclick="procesarVenta()" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 13px; font-size: 14px;">
+        ✓ Cobrar y registrar venta
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORIAL DE TICKETS DEL DÍA -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+    <div>
+      <div class="module-tag">BITÁCORA DEL TURNO</div>
+      <h2 style="font-size: 20px;">Últimas ventas registradas</h2>
+    </div>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>FOLIO</th>
+        <th>HORA</th>
+        <th>SUCURSAL</th>
+        <th>MÉTODO DE PAGO</th>
+        <th>PIEZAS</th>
+        <th>TOTAL</th>
+        <th>ESTADO</th>
+      </tr>
+    </thead>
+    <tbody id="tablaVentasHoy">
+      {% for v in ventas_recientes %}
+      <tr>
+        <td><strong>#{{ "%04d"|format(v.id) }}</strong></td>
+        <td>{{ v.hora }}</td>
+        <td>{{ v.sucursal }}</td>
+        <td>{{ v.metodo_pago }}</td>
+        <td>{{ v.piezas }} pzas.</td>
+        <td><strong>${{ "{:,.2f}".format(v.total) }}</strong></td>
+        <td><span class="pill pill-green">Pagada</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- MODAL DE CORTE DE CAJA -->
+<div id="modalCorte" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:460px;">
+    <div class="module-tag">ARQUEO DE TURNO</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Corte de caja</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Compara el efectivo físico contado en gaveta contra lo registrado por el sistema.
+    </p>
+
+    <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 13px;">
+      <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
+        <span>Fondo inicial de caja:</span><strong>$1,500.00</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
+        <span>Ventas en efectivo esperado:</span><strong id="corteEsperado">${{ "{:,.2f}".format(turno.efectivo_caja) }}</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between;">
+        <span>Ventas tarjeta / transferencia:</span><strong>${{ "{:,.2f}".format(turno.tarjeta_caja) }}</strong>
+      </div>
+    </div>
+
+    <div style="margin-bottom: 16px;">
+      <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Efectivo físico contado en caja ($)</label>
+      <input type="number" id="efectivoContado" class="input-control" placeholder="Ej. 4850.00" />
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap: 10px;">
+      <button type="button" onclick="cerrarModalCorte()" class="btn btn-outline">Cancelar</button>
+      <button type="button" onclick="guardarCorteCaja()" class="btn btn-primary">Confirmar corte</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+{% endblock %}

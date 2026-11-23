@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% set active_page = 'produccion' %}
+{% block title %}Planeación e Inventario · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN</div>
+    <h1 class="page-title">Planeación e inventario</h1>
+    <p class="page-subtitle">Convierte la demanda semanal en lotes e insumos necesarios.</p>
+  </div>
+  <button class="btn btn-primary">+ Crear plan</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">META SEMANAL</div><div class="kpi-value">14,800 pzas.</div><div class="kpi-meta">+9.8% vs. semana actual</div></div>
+  <div class="card"><div class="kpi-label">LOTES PROGRAMADOS</div><div class="kpi-value">86</div><div class="kpi-meta">72 confirmados</div></div>
+  <div class="card"><div class="kpi-label">INSUMOS CRÍTICOS</div><div class="kpi-value">2</div><div class="kpi-meta warn">Higo y chocolate</div></div>
+  <div class="card"><div class="kpi-label">COSTO ESTIMADO</div><div class="kpi-value">$46,820</div><div class="kpi-meta">Dentro del presupuesto</div></div>
+</div>
+
+<div class="grid-1-1">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <div class="module-tag">PLAN SEMANAL</div>
+        <h2 style="font-size: 20px;">Objetivos por familia</h2>
+      </div>
+      <span style="font-size: 11px; color: var(--text-muted);">17–23 JUN</span>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap: 22px;">
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
+          <div><strong>Pan dulce</strong><div style="font-size:11px; color:var(--text-muted);">9,800 piezas</div></div>
+          <span>82%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 82%;"></div></div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
+          <div><strong>Pan blanco</strong><div style="font-size:11px; color:var(--text-muted);">4,200 piezas</div></div>
+          <span>68%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 68%;"></div></div>
+      </div>
+
+      <div>
+        <div style="display:flex; justify-content:space-between; margin-bottom: 6px; font-size: 13px;">
+          <div><strong>Repostería</strong><div style="font-size:11px; color:var(--text-muted);">800 piezas</div></div>
+          <span>44%</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 44%;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <div class="module-tag">INVENTARIO</div>
+        <h2 style="font-size: 20px;">Insumos principales</h2>
+      </div>
+      <a href="#" style="font-size: 12px; font-weight: 600; color: var(--text-main); text-decoration: none;">Actualizar</a>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap: 16px;">
+      {% for ins in insumos %}
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 5px;">
+          <div>
+            <strong>{{ ins.nombre }}</strong>
+            <div style="font-size: 11px; color: var(--text-muted);">{{ ins.actual }} kg de {{ ins.maximo }} kg</div>
+          </div>
+          <span>{{ ins.porcentaje }}%</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill {% if ins.porcentaje < 40 %}red{% endif %}" style="width: {{ ins.porcentaje }}%;"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

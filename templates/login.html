@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar sesión · Dulce Agonía</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <div class="login-screen">
+    <section class="login-left">
+      <div class="brand" style="padding: 0;">
+        <div class="brand-badge">da</div>
+        <div class="brand-text">
+          <strong>dulce agonía</strong>
+        </div>
+      </div>
+
+      <div class="login-hero">
+        <div class="module-tag" style="color: var(--amber-active);">GESTIÓN CON SABOR</div>
+        <h1>Cada pieza<br>cuenta.<br>Cada sucursal<br>crece.</h1>
+        <p style="color: #C7D3CC; font-size: 15px;">La operación completa de tu panadería, en un solo lugar.</p>
+      </div>
+
+      <div style="font-size: 12px; color: #8FA097;">Panadería &amp; repostería artesanal</div>
+    </section>
+
+    <section class="login-right">
+      <div class="login-box">
+        <div class="module-tag">BIENVENIDA</div>
+        <h2 style="font-size: 32px; margin-bottom: 6px;">Inicia sesión</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 24px;">
+          Ingresa tus datos para acceder al panel administrativo.
+        </p>
+
+        <form action="{{ url_for('resumen') }}" method="get">
+          <div style="margin-bottom: 16px;">
+            <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Correo electrónico</label>
+            <input type="email" class="input-control" value="ana@dulceagonia.mx" required />
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Contraseña</label>
+            <input type="password" class="input-control" value="••••••••••••" required />
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size: 12px; margin-bottom: 22px;">
+            <label style="display:flex; align-items:center; gap: 6px;">
+              <input type="checkbox" checked /> Recordarme
+            </label>
+            <a href="#" style="color: var(--green-primary); font-weight: 600; text-decoration: none;">¿Olvidaste tu contraseña?</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 12px;">
+            Entrar al sistema ›
+          </button>
+        </form>
+
+        <p style="text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 16px;">
+          Acceso protegido para personal autorizado.
+        </p>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

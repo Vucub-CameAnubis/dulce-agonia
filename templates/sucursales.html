@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% set active_page = 'sucursales' %}
+{% block title %}Sucursales y Franquicias · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 1 · RED COMERCIAL</div>
+    <h1 class="page-title">Sucursales y franquicias</h1>
+    <p class="page-subtitle">Administra expendios actuales y prepara la expansión de la marca.</p>
+  </div>
+  <button class="btn btn-primary">+ Nueva sucursal</button>
+</div>
+
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">SUCURSALES ACTIVAS</div><div class="kpi-value">4</div><div class="kpi-meta">Todas operando</div></div>
+  <div class="card"><div class="kpi-label">RADIO DE COBERTURA</div><div class="kpi-value">10 km</div><div class="kpi-meta">Zona oriente</div></div>
+  <div class="card"><div class="kpi-label">PRÓXIMA APERTURA</div><div class="kpi-value">Plaza Oriente</div><div class="kpi-meta warn">62% completado</div></div>
+  <div class="card"><div class="kpi-label">CAPACIDAD DE FRANQUICIA</div><div class="kpi-value">Q3 2025</div><div class="kpi-meta" style="color:var(--amber-text);">Marca en registro</div></div>
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+      <div>
+        <div class="module-tag">EXPENDIOS</div>
+        <h2 style="font-size: 20px;">Red actual</h2>
+      </div>
+      <a href="#" style="font-size:12px; font-weight:600; color:var(--text-main); text-decoration:none;">Ver mapa ›</a>
+    </div>
+    <table class="data-table">
+      <tbody>
+        {% for s in sucursales %}
+        <tr>
+          <td>
+            <div style="display:flex; align-items:center; gap: 14px;">
+              <span style="font-family:'Playfair Display',serif; color:var(--text-light); font-size:16px;">0{{ loop.index }}</span>
+              <div>
+                <strong>{{ s.nombre }}</strong>
+                <div style="font-size:11px; color:var(--text-muted);">{{ s.direccion }} · Activa</div>
+              </div>
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <strong>${{ "{:,}".format(s.ventas) }}</strong>
+            <div style="font-size:11px; color:var(--text-muted);">esta semana</div>
+          </td>
+          <td style="width:24px; text-align:right; color:var(--text-muted);">›</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="module-tag">EXPANSIÓN</div>
+    <h2 style="font-size: 22px; margin-bottom: 4px;">Plaza Oriente</h2>
+    <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px;">Nueva ubicación a 15 km de la planta de producción.</p>
+
+    <div style="display:flex; flex-direction:column; gap: 18px; border-left: 2px solid var(--border-color); padding-left: 16px; margin-left: 6px;">
+      <div>
+        <strong style="font-size:13px; color:var(--green-primary);">● Estudio de ubicación</strong>
+        <div style="font-size:11px; color:var(--text-muted);">Completado</div>
+      </div>
+      <div>
+        <strong style="font-size:13px; color:var(--green-primary);">● Contrato de arrendamiento</strong>
+        <div style="font-size:11px; color:var(--text-muted);">Completado</div>
+      </div>
+      <div>
+        <strong style="font-size:13px; color:var(--amber-text);">◉ Diseño y remodelación</strong>
+        <div style="font-size:11px; color:var(--text-muted);">En proceso · 62%</div>
+      </div>
+      <div>
+        <strong style="font-size:13px; color:var(--text-muted);">○ Contratación y apertura</strong>
+        <div style="font-size:11px; color:var(--text-muted);">Pendiente</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

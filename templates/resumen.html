@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% set active_page = 'resumen' %}
+
+{% block title %}Resumen General · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">PANEL GENERAL</div>
+    <h1 class="page-title">Buenos días, Ana.</h1>
+    <p class="page-subtitle">Aquí tienes el pulso de Dulce Agonía esta semana.</p>
+  </div>
+  <div style="display: flex; gap: 10px;">
+    <select class="select-control" style="width: auto;">
+      <option>Todas las sucursales</option>
+      <option>Centro</option>
+      <option>Las Flores</option>
+      <option>San Miguel</option>
+      <option>La Alameda</option>
+    </select>
+    <select class="select-control" style="width: auto;">
+      <option>Esta semana</option>
+      <option>Últimos 30 días</option>
+    </select>
+  </div>
+</div>
+
+<!-- 4 KPIs PRINCIPALES -->
+<div class="kpi-grid">
+  <div class="card kpi-card" style="border-color: var(--green-primary);">
+    <div>
+      <div class="kpi-icon green" style="margin-bottom: 10px;">📊</div>
+      <div class="kpi-label">VENTAS TOTALES</div>
+      <div class="kpi-value">${{ "{:,.0f}".format(kpis.ventas_totales) }}</div>
+      <div class="kpi-meta">↗ 12.8% vs. semana anterior</div>
+    </div>
+    <div style="display:flex; align-items:flex-end; gap:4px; height:48px; align-self:flex-end;">
+      <span style="width:4px; height:40%; background:#C7D3CC;"></span>
+      <span style="width:4px; height:55%; background:#C7D3CC;"></span>
+      <span style="width:4px; height:48%; background:#C7D3CC;"></span>
+      <span style="width:4px; height:70%; background:#C7D3CC;"></span>
+      <span style="width:4px; height:85%; background:var(--green-primary);"></span>
+      <span style="width:4px; height:100%; background:var(--green-primary);"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="kpi-icon red" style="margin-bottom: 10px;">🥐</div>
+    <div class="kpi-label">PIEZAS VENDIDAS</div>
+    <div class="kpi-value">13,470</div>
+    <div class="kpi-meta">↗ 10.4% vs. semana anterior</div>
+  </div>
+
+  <div class="card">
+    <div class="kpi-icon amber" style="margin-bottom: 10px;">🏪</div>
+    <div class="kpi-label">SUCURSALES ACTIVAS</div>
+    <div class="kpi-value">4 <span style="font-size: 14px; font-family: 'Inter', sans-serif; color: var(--text-muted); font-weight: 400;">de 5</span></div>
+    <div class="kpi-meta muted">1 sucursal en planeación</div>
+  </div>
+
+  <div class="card">
+    <div class="kpi-icon red" style="margin-bottom: 10px;">👥</div>
+    <div class="kpi-label">COLABORADORES</div>
+    <div class="kpi-value">24</div>
+    <div class="kpi-meta" style="color: var(--amber-text);">3 vacantes por cubrir</div>
+  </div>
+</div>
+
+<!-- RITMO DE LA SEMANA + PRODUCTO ESTRELLA -->
+<div class="grid-2-1">
+  <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+        <div>
+          <div class="module-tag">VENTAS</div>
+          <h2 style="font-size: 20px;">Ritmo de la semana</h2>
+        </div>
+        <div style="display:flex; gap: 14px; font-size: 12px; color: var(--text-muted);">
+          <span><strong style="color:var(--green-primary);">●</strong> Pan dulce</span>
+          <span><strong style="color:var(--amber-active);">●</strong> Pan blanco</span>
+        </div>
+      </div>
+      <canvas id="chartSemana" height="110"></canvas>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 16px; border-top: 1px solid var(--border-color); margin-top: 16px;">
+      <div style="display:flex; gap: 28px;">
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size: 18px; font-weight: 700;">9,730</div>
+          <div style="font-size: 11px; color: var(--text-muted);">Pan dulce</div>
+        </div>
+        <div>
+          <div style="font-family:'Playfair Display',serif; font-size: 18px; font-weight: 700;">3,740</div>
+          <div style="font-size: 11px; color: var(--text-muted);">Pan blanco</div>
+        </div>
+      </div>
+      <a href="{{ url_for('reportes') }}" class="btn btn-outline" style="font-size: 12px;">↓ Exportar reporte</a>
+    </div>
+  </div>
+
+  <!-- TARJETA PRODUCTO ESTRELLA -->
+  <div class="card" style="background: linear-gradient(180deg, #1E2421 0%, #22352B 100%); color: #FFFFFF; display:flex; flex-direction:column; justify-content:flex-end; min-height: 290px;">
+    <div class="module-tag" style="color: var(--amber-active);">PRODUCTO ESTRELLA</div>
+    <h3 style="color: #FFFFFF; font-size: 24px; margin: 4px 0;">Cuernos rellenos</h3>
+    <p style="font-size: 13px; color: #C7D3CC; margin-bottom: 18px;">Higo &amp; chocolate</p>
+    <div style="display:flex; align-items:baseline; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 14px;">
+      <span style="font-family:'Playfair Display',serif; font-size: 24px; font-weight: 700;">2,148</span>
+      <span style="font-size: 12px; color: #C7D3CC;">piezas esta semana</span>
+    </div>
+    <a href="{{ url_for('recetas') }}" style="color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 600;">Ver desempeño ›</a>
+  </div>
+</div>
+
+<!-- DESEMPEÑO POR EXPENDIO -->
+<div class="card" style="margin-bottom: 22px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+    <div>
+      <div class="module-tag">SUCURSALES</div>
+      <h2 style="font-size: 20px;">Desempeño por expendio</h2>
+    </div>
+    <a href="{{ url_for('sucursales') }}" style="font-size: 12px; font-weight: 600; color: var(--text-main); text-decoration: none;">Ver todas ›</a>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>SUCURSAL</th>
+        <th>PIEZAS</th>
+        <th>VENTAS</th>
+        <th>CRECIMIENTO</th>
+        <th style="width: 220px;">META SEMANAL</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in sucursales %}
+      <tr>
+        <td>
+          <div style="display:flex; align-items:center; gap: 14px;">
+            <span style="font-family:'Playfair Display',serif; color: var(--text-light); font-size: 15px;">0{{ loop.index }}</span>
+            <div>
+              <strong>{{ s.nombre }}</strong>
+              <div style="font-size: 11px; color: var(--text-muted);">{{ s.direccion }}</div>
+            </div>
+          </div>
+        </td>
+        <td>{{ "{:,}".format(s.piezas) }}</td>
+        <td><strong>${{ "{:,}".format(s.ventas) }}</strong></td>
+        <td style="color: var(--green-primary); font-weight: 600;">↗ +{{ s.crecimiento }}%</td>
+        <td>
+          <div style="display:flex; align-items:center; gap: 10px;">
+            <div class="bar-track">
+              <div class="bar-fill {% if s.meta < 80 %}amber{% endif %}" style="width: {{ s.meta }}%;"></div>
+            </div>
+            <span style="font-size: 11px; color: var(--text-muted);">{{ s.meta }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ASISTENCIA DE HOY + ALERTA DE PRODUCCIÓN -->
+<div class="grid-1-1">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px;">
+      <div>
+        <div class="module-tag">EQUIPO</div>
+        <h2 style="font-size: 20px;">Asistencia de hoy</h2>
+      </div>
+      <span class="pill pill-green">21 de 24 presentes</span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap: 32px;">
+      <div style="width: 110px; height: 110px; border-radius: 50%; border: 10px solid var(--green-primary); display:grid; place-items:center; flex-shrink:0;">
+        <div style="text-align:center;">
+          <div style="font-family:'Playfair Display',serif; font-size: 22px; font-weight: 700;">87%</div>
+          <div style="font-size: 10px; color: var(--text-muted);">asistencia</div>
+        </div>
+      </div>
+
+      <div style="flex:1; display:flex; flex-direction:column; gap: 10px; font-size: 13px;">
+        <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--green-primary);">●</strong> Presentes</span><strong>21</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--amber-active);">●</strong> Retardos</span><strong>2</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--terracotta);">●</strong> Ausentes</span><strong>1</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--text-light);">●</strong> Horas extra</span><strong>14.5 h</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="background-color: var(--bg-soft);">
+    <div style="display:flex; gap: 16px; align-items:flex-start;">
+      <div class="kpi-icon amber">📦</div>
+      <div>
+        <div class="module-tag">PRODUCCIÓN</div>
+        <h2 style="font-size: 20px; margin-bottom: 8px;">La demanda sigue creciendo</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+          Las ventas subieron 12.8%. Considera incrementar insumos de harina, mantequilla y rellenos para la próxima semana.
+        </p>
+        <a href="{{ url_for('produccion') }}" class="btn btn-outline">Planear producción ›</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  const ctx = document.getElementById('chartSemana');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
+      datasets: [
+        { label: 'Pan dulce', data: [1450, 1520, 1580, 1650, 1850, 2100, 1980], backgroundColor: '#2D4A3E', borderRadius: 4, barPercentage: 0.45 },
+        { label: 'Pan blanco', data: [480, 510, 530, 560, 620, 740, 690], backgroundColor: '#E5AE66', borderRadius: 4, barPercentage: 0.45 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, border: { display: false } }
+      }
+    }
+  });
+</script>
+{% endblock %}

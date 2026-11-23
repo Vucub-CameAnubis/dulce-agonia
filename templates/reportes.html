@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% set active_page = 'reportes' %}
+{% block title %}Reportes Gerenciales · Dulce Agonía{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="module-tag">MÓDULO 1 · INTELIGENCIA</div>
+    <h1 class="page-title">Reportes gerenciales</h1>
+    <p class="page-subtitle">Compara resultados, identifica tendencias y toma decisiones informadas.</p>
+  </div>
+  <button class="btn btn-primary">+ Exportar reporte</button>
+</div>
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap:wrap; gap:12px;">
+  <div style="display:flex; gap: 8px;">
+    <button class="btn btn-primary" style="padding: 8px 16px;">Ventas</button>
+    <button class="btn btn-outline" style="padding: 8px 16px;">Producción</button>
+    <button class="btn btn-outline" style="padding: 8px 16px;">Personal</button>
+  </div>
+  <div style="display:flex; align-items:center; gap: 10px; font-size: 12px; color: var(--text-muted);">
+    <span>Periodo</span>
+    <select class="select-control" style="width: auto;"><option>Últimos 30 días</option></select>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="card"><div class="kpi-label">INGRESO TOTAL</div><div class="kpi-value">$418,240</div><div class="kpi-meta">+12.8% vs. periodo anterior</div></div>
+  <div class="card"><div class="kpi-label">TICKET PROMEDIO</div><div class="kpi-value">$186.40</div><div class="kpi-meta">+6.2% crecimiento</div></div>
+  <div class="card"><div class="kpi-label">MERMA</div><div class="kpi-value">3.8%</div><div class="kpi-meta">-1.1% reducción</div></div>
+  <div class="card"><div class="kpi-label">HORAS EXTRA</div><div class="kpi-value">64.5 h</div><div class="kpi-meta warn">+8.5 h este mes</div></div>
+</div>
+
+<div class="grid-2-1">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 16px;">
+      <div>
+        <div class="module-tag">TENDENCIA</div>
+        <h2 style="font-size: 20px;">Ingresos mensuales</h2>
+      </div>
+      <span style="font-family:'Playfair Display',serif; font-size: 22px; font-weight: 700; color: var(--green-primary);">$418.2k</span>
+    </div>
+    <canvas id="chartMensual" height="105"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="module-tag">RANKING</div>
+    <h2 style="font-size: 20px; margin-bottom: 18px;">Ventas por sucursal</h2>
+    <div style="display:flex; flex-direction:column; gap: 18px;">
+      {% for s in sucursales %}
+      <div>
+        <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
+          <span><span style="color:var(--text-light); margin-right:8px;">0{{ loop.index }}</span> {{ s.nombre }}</span>
+          <strong>${{ "{:,}".format(s.ventas) }}</strong>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: {{ s.meta }}%;"></div></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  new Chart(document.getElementById('chartMensual'), {
+    type: 'line',
+    data: {
+      labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+      datasets: [{
+        data: [52000, 61000, 72000, 81000, 78000, 96000],
+        borderColor: '#2D4A3E',
+        backgroundColor: 'rgba(45, 74, 62, 0.12)',
+        fill: true,
+        tension: 0.4,
+        pointRadius: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { grid: { display: false } }, y: { display: false } }
+    }
+  });
+</script>
+{% endblock %}
