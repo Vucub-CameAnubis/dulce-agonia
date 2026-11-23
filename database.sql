@@ -98,3 +98,38 @@ CREATE TABLE IF NOT EXISTS usuarios (
     FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)
 );
 
+CREATE TABLE IF NOT EXISTS empleados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    puesto TEXT NOT NULL,
+    area TEXT NOT NULL,
+    sucursal_id INTEGER,
+    salario_quincenal REAL NOT NULL DEFAULT 6000.0,
+    tarifa_hora_extra REAL NOT NULL DEFAULT 120.0,
+    estado TEXT NOT NULL DEFAULT 'Activo',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)
+);
+
+CREATE TABLE IF NOT EXISTS asistencias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    empleado_id INTEGER NOT NULL,
+    fecha DATE NOT NULL DEFAULT (DATE('now', 'localtime')),
+    hora_entrada TEXT,
+    estado TEXT NOT NULL DEFAULT 'Presente',
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+
+CREATE TABLE IF NOT EXISTS solicitudes_horas_extra (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    empleado_id INTEGER NOT NULL,
+    fecha DATE NOT NULL DEFAULT (DATE('now', 'localtime')),
+    horas REAL NOT NULL,
+    monto REAL NOT NULL,
+    motivo TEXT,
+    estado TEXT NOT NULL DEFAULT 'Pendiente',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+
+

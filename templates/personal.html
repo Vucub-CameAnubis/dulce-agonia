@@ -9,14 +9,34 @@
     <h1 class="page-title">Empleados y asistencias</h1>
     <p class="page-subtitle">Consulta expedientes, turnos y registros de entrada de todo el equipo.</p>
   </div>
-  <button class="btn btn-primary">+ Nuevo empleado</button>
+  <button class="btn btn-primary" onclick="abrirModalEmpleado()">+ Nuevo empleado</button>
 </div>
 
 <div class="kpi-grid">
-  <div class="card"><div class="kpi-label">COLABORADORES</div><div class="kpi-value">24</div><div class="kpi-meta">21 activos hoy</div></div>
-  <div class="card"><div class="kpi-label">ASISTENCIA HOY</div><div class="kpi-value">87.5%</div><div class="kpi-meta">Dentro del objetivo</div></div>
-  <div class="card"><div class="kpi-label">RETARDOS</div><div class="kpi-value">2</div><div class="kpi-meta warn">Requieren seguimiento</div></div>
-  <div class="card"><div class="kpi-label">VACANTES</div><div class="kpi-value">3</div><div class="kpi-meta" style="color:var(--amber-text);">2 producción · 1 ventas</div></div>
+  <div class="card">
+    <div class="kpi-label">COLABORADORES</div>
+    <div class="kpi-value">{{ kpis.total_colaboradores }}</div>
+    <div class="kpi-meta">{{ kpis.activos_hoy }} presentes/retardo hoy</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">ASISTENCIA HOY</div>
+    <div class="kpi-value">{{ kpis.porcentaje_asistencia }}%</div>
+    <div class="kpi-meta">Meta operativa: 85%</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">RETARDOS / AUSENCIAS</div>
+    <div class="kpi-value {% if kpis.retardos > 0 or kpis.ausentes > 0 %}text-terracotta{% endif %}">
+      {{ kpis.retardos }} / {{ kpis.ausentes }}
+    </div>
+    <div class="kpi-meta {% if kpis.retardos > 0 %}warn{% endif %}">
+      {{ kpis.retardos }} retardos · {{ kpis.ausentes }} ausencias
+    </div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">VACANTES ACTIVAS</div>
+    <div class="kpi-value">{{ kpis.vacantes }}</div>
+    <div class="kpi-meta" style="color:var(--amber-text);">2 producción · 1 ventas</div>
+  </div>
 </div>
 
 <div class="card">
@@ -25,7 +45,7 @@
       <div class="module-tag">REGISTRO DE HOY</div>
       <h2 style="font-size: 20px;">Asistencia por colaborador</h2>
     </div>
-    <input type="text" class="input-control" placeholder="🔍 Buscar empleado..." style="width: 240px;" />
+    <input type="text" id="buscarEmpleado" class="input-control" placeholder="🔍 Buscar empleado..." style="width: 240px;" oninput="filtrarEmpleados()" />
   </div>
 
   <table class="data-table">
@@ -33,17 +53,18 @@
       <tr>
         <th>COLABORADOR</th>
         <th>SUCURSAL / ÁREA</th>
-        <th>ENTRADA</th>
-        <th>ESTADO</th>
-        <th style="width:24px;"></th>
+        <th>SALARIO QUINCENAL</th>
+        <th>HORA ENTRADA</th>
+        <th>ESTADO ASISTENCIA</th>
+        <th style="width: 140px; text-align: center;">CAMBIAR ESTADO</th>
       </tr>
     </thead>
-    <tbody>
+    <tbody id="tablaEmpleados">
       {% for e in empleados %}
-      <tr>
+      <tr class="fila-empleado" data-nombre="{{ e.nombre|lower }}" data-area="{{ e.area|lower }}">
         <td>
           <div style="display:flex; align-items:center; gap: 12px;">
-            <div class="avatar" style="background: var(--green-light);">{{ e.iniciales }}</div>
+            <div class="avatar" style="background: var(--green-light); color: var(--green-primary); font-weight:700;">{{ e.iniciales }}</div>
             <div>
               <strong>{{ e.nombre }}</strong>
               <div style="font-size: 11px; color: var(--text-muted);">{{ e.puesto }}</div>
@@ -51,16 +72,145 @@
           </div>
         </td>
         <td>{{ e.area }}</td>
+        <td><strong>${{ "{:,.2f}".format(e.salario) }}</strong></td>
         <td><strong>{{ e.entrada }}</strong></td>
         <td>
-          {% if e.estado == 'Presente' %}<span class="pill pill-green">Presente</span>
-          {% elif e.estado == 'Retardo' %}<span class="pill pill-amber">Retardo</span>
-          {% else %}<span class="pill pill-red">Ausente</span>{% endif %}
+          {% if e.estado == 'Presente' %}
+            <span class="pill pill-green">Presente</span>
+          {% elif e.estado == 'Retardo' %}
+            <span class="pill pill-amber">Retardo</span>
+          {% else %}
+            <span class="pill pill-red">Ausente</span>
+          {% endif %}
         </td>
-        <td style="color:var(--text-muted);">›</td>
+        <td style="text-align: center;">
+          <select class="select-control" style="padding: 4px 8px; font-size: 11px; width: auto;" onchange="cambiarAsistencia({{ e.id }}, this.value)">
+            <option value="Presente" {% if e.estado == 'Presente' %}selected{% endif %}>Presente</option>
+            <option value="Retardo" {% if e.estado == 'Retardo' %}selected{% endif %}>Retardo</option>
+            <option value="Ausente" {% if e.estado == 'Ausente' %}selected{% endif %}>Ausente</option>
+          </select>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
+
+<!-- MODAL NUEVO EMPLEADO -->
+<div id="modalEmpleado" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:480px;">
+    <div class="module-tag">RECURSOS HUMANOS</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Nuevo colaborador</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Registra un nuevo integrante en el equipo de Dulce Agonía.
+    </p>
+
+    <form onsubmit="guardarNuevoEmpleado(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre completo</label>
+        <input type="text" id="empNombre" class="input-control" placeholder="Ej. Roberto Sánchez" required />
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Puesto</label>
+          <input type="text" id="empPuesto" class="input-control" placeholder="Ej. Maestro Panadero" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Área / Departamento</label>
+          <select id="empArea" class="select-control" required>
+            <option value="Producción">Producción</option>
+            <option value="Centro">Sucursal Centro</option>
+            <option value="Las Flores">Sucursal Las Flores</option>
+            <option value="San Miguel">Sucursal San Miguel</option>
+            <option value="La Alameda">Sucursal La Alameda</option>
+            <option value="Distribución">Distribución y Logística</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Salario quincenal ($)</label>
+          <input type="number" id="empSalario" class="input-control" value="6500" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Tarifa hora extra ($/h)</label>
+          <input type="number" id="empTarifaExtra" class="input-control" value="120" required />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalEmpleado()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Registrar colaborador</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function abrirModalEmpleado() {
+  document.getElementById('modalEmpleado').style.display = 'grid';
+}
+
+function cerrarModalEmpleado() {
+  document.getElementById('modalEmpleado').style.display = 'none';
+}
+
+function filtrarEmpleados() {
+  const q = document.getElementById('buscarEmpleado').value.toLowerCase().trim();
+  document.querySelectorAll('.fila-empleado').forEach(fila => {
+    const nombre = fila.dataset.nombre;
+    const area = fila.dataset.area;
+    fila.style.display = (!q || nombre.includes(q) || area.includes(q)) ? '' : 'none';
+  });
+}
+
+async function cambiarAsistencia(empleadoId, nuevoEstado) {
+  try {
+    const resp = await fetch('/api/personal/asistencias', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ empleado_id: empleadoId, estado: nuevoEstado })
+    });
+    if (resp.ok) {
+      window.location.reload();
+    } else {
+      alert('Error al actualizar asistencia.');
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
+}
+
+async function guardarNuevoEmpleado(e) {
+  e.preventDefault();
+  const payload = {
+    nombre: document.getElementById('empNombre').value,
+    puesto: document.getElementById('empPuesto').value,
+    area: document.getElementById('empArea').value,
+    salario_quincenal: parseFloat(document.getElementById('empSalario').value),
+    tarifa_hora_extra: parseFloat(document.getElementById('empTarifaExtra').value),
+  };
+
+  try {
+    const resp = await fetch('/api/personal/empleados', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`Colaborador "${data.nombre}" registrado exitosamente.`);
+      window.location.reload();
+    } else {
+      alert(`Error: ${data.error || 'No se pudo guardar'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
+}
+</script>
 {% endblock %}

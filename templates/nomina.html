@@ -9,77 +9,234 @@
     <h1 class="page-title">Horas extra y nómina</h1>
     <p class="page-subtitle">Autoriza incidencias y prepara la información para el pago de salarios.</p>
   </div>
-  <button class="btn btn-primary">+ Procesar nómina</button>
+  <button class="btn btn-primary" onclick="abrirModalSolicitud()">+ Registrar horas extra</button>
 </div>
 
 <div class="kpi-grid">
-  <div class="card"><div class="kpi-label">NÓMINA ESTIMADA</div><div class="kpi-value">$126,480</div><div class="kpi-meta">Periodo 01–15 junio</div></div>
-  <div class="card"><div class="kpi-label">HORAS EXTRA</div><div class="kpi-value">64.5 h</div><div class="kpi-meta warn">$6,870 adicionales</div></div>
-  <div class="card"><div class="kpi-label">POR AUTORIZAR</div><div class="kpi-value">4 solicitudes</div><div class="kpi-meta" style="color:var(--amber-text);">12.5 horas pendientes</div></div>
-  <div class="card"><div class="kpi-label">PRÓXIMO PAGO</div><div class="kpi-value">15 Jun</div><div class="kpi-meta">En 3 días</div></div>
+  <div class="card">
+    <div class="kpi-label">NÓMINA ESTIMADA</div>
+    <div class="kpi-value">${{ "{:,.0f}".format(kpis.nomina_estimada) }}</div>
+    <div class="kpi-meta">{{ kpis.periodo }}</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">HORAS EXTRA APROBADAS</div>
+    <div class="kpi-value">{{ kpis.horas_extra_total }} h</div>
+    <div class="kpi-meta warn">${{ "{:,.0f}".format(kpis.monto_horas_extra) }} adicionales</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">POR AUTORIZAR</div>
+    <div class="kpi-value {% if kpis.solicitudes_pendientes > 0 %}text-terracotta{% endif %}">
+      {{ kpis.solicitudes_pendientes }} solicitudes
+    </div>
+    <div class="kpi-meta" style="color:var(--amber-text);">{{ kpis.horas_pendientes }} horas pendientes</div>
+  </div>
+  <div class="card">
+    <div class="kpi-label">PRÓXIMO PAGO</div>
+    <div class="kpi-value">15 Quincena</div>
+    <div class="kpi-meta">Corte automático</div>
+  </div>
 </div>
 
 <div class="grid-2-1">
+  <!-- SOLICITUDES PENDIENTES DE HORAS EXTRA -->
   <div class="card">
-    <div class="module-tag">SOLICITUDES</div>
-    <h2 style="font-size: 20px; margin-bottom: 14px;">Horas extra pendientes</h2>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+      <div>
+        <div class="module-tag">SOLICITUDES EN ESPERA</div>
+        <h2 style="font-size: 20px;">Horas extra pendientes de revisión</h2>
+      </div>
+      <span style="font-size: 11px; color: var(--text-muted);">{{ solicitudes|length }} pendientes</span>
+    </div>
+
+    {% if solicitudes %}
     <table class="data-table">
       <tbody>
         {% for sol in solicitudes %}
-        <tr>
+        <tr id="fila-solicitud-{{ sol.id }}">
           <td>
             <div style="display:flex; align-items:center; gap: 12px;">
-              <div class="avatar">{{ sol.iniciales }}</div>
+              <div class="avatar" style="background: var(--amber-soft); color: var(--amber-text); font-weight:700;">{{ sol.iniciales }}</div>
               <div>
                 <strong>{{ sol.nombre }}</strong>
-                <div style="font-size: 11px; color: var(--text-muted);">{{ sol.area }} · {{ sol.horas }} h</div>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ sol.area }} · {{ sol.horas }} h — <em>{{ sol.motivo }}</em></div>
               </div>
             </div>
           </td>
-          <td style="text-align:right;"><strong>${{ sol.monto }}</strong></td>
-          <td style="width: 90px; text-align:right;">
-            <button class="btn" style="padding: 6px 10px; border-radius: 50%; background: var(--terracotta-soft); color: var(--terracotta);">✕</button>
-            <button class="btn" style="padding: 6px 10px; border-radius: 50%; background: var(--green-light); color: var(--green-primary);">✓</button>
+          <td style="text-align:right;"><strong>${{ "{:,.2f}".format(sol.monto) }}</strong></td>
+          <td style="width: 100px; text-align:right;">
+            <button type="button" onclick="rechazarSolicitud({{ sol.id }})" title="Rechazar" class="btn" style="padding: 6px 11px; border-radius: 50%; background: var(--terracotta-soft); color: var(--terracotta); margin-right: 4px;">✕</button>
+            <button type="button" onclick="aprobarSolicitud({{ sol.id }})" title="Aprobar" class="btn" style="padding: 6px 11px; border-radius: 50%; background: var(--green-light); color: var(--green-primary);">✓</button>
           </td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+    {% else %}
+    <p style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 48px 0;">
+      🎉 No hay solicitudes pendientes de horas extra en este momento.
+    </p>
+    {% endif %}
   </div>
 
+  <!-- RESUMEN DE NÓMINA POR ÁREA -->
   <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
     <div>
-      <div class="module-tag">RESUMEN</div>
-      <h2 style="font-size: 20px; margin-bottom: 18px;">Nómina por área</h2>
+      <div class="module-tag">DISTRIBUCIÓN</div>
+      <h2 style="font-size: 20px; margin-bottom: 18px;">Presupuesto de salarios por área</h2>
 
       <div style="display:flex; flex-direction:column; gap: 18px;">
+        {% for a in areas %}
         <div>
           <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-            <div><strong>Producción</strong><div style="font-size:11px; color:var(--text-muted);">46% del total</div></div>
-            <strong>$58,240</strong>
+            <div>
+              <strong>{{ a.area }}</strong>
+              <div style="font-size:11px; color:var(--text-muted);">{{ a.empleados }} colaborador{{ 'es' if a.empleados > 1 else '' }} ({{ a.porcentaje }}%)</div>
+            </div>
+            <strong>${{ "{:,.2f}".format(a.monto) }}</strong>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 46%;"></div></div>
-        </div>
-
-        <div>
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-            <div><strong>Sucursales</strong><div style="font-size:11px; color:var(--text-muted);">42% del total</div></div>
-            <strong>$52,780</strong>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: {{ a.porcentaje }}%;"></div>
           </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 42%;"></div></div>
         </div>
-
-        <div>
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
-            <div><strong>Distribución</strong><div style="font-size:11px; color:var(--text-muted);">12% del total</div></div>
-            <strong>$15,460</strong>
-          </div>
-          <div class="bar-track"><div class="bar-fill" style="width: 12%;"></div></div>
-        </div>
+        {% endfor %}
       </div>
     </div>
 
-    <a href="#" class="btn btn-outline" style="width:100%; justify-content:center; margin-top: 20px;">› Revisar desglose completo</a>
+    <button onclick="abrirModalSolicitud()" class="btn btn-outline" style="width:100%; justify-content:center; margin-top: 20px;">
+      + Registrar nueva incidencia de tiempo
+    </button>
   </div>
 </div>
+
+<!-- MODAL NUEVA SOLICITUD DE HORAS EXTRA -->
+<div id="modalSolicitud" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:460px;">
+    <div class="module-tag">INCIDENCIA DE TURNO</div>
+    <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar horas extra</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Registra horas trabajadas adicionales para autorización del pago quincenal.
+    </p>
+
+    <form onsubmit="guardarSolicitud(event)">
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Colaborador</label>
+        <select id="solEmpleadoId" class="select-control" onchange="calcularMontoEstimado()" required>
+          {% for emp in empleados %}
+          <option value="{{ emp.id }}" data-tarifa="{{ emp.tarifa_hora_extra }}">{{ emp.nombre }} ({{ emp.puesto }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Horas adicionales</label>
+          <input type="number" step="0.5" id="solHoras" class="input-control" value="2.0" min="0.5" oninput="calcularMontoEstimado()" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Monto calculado ($)</label>
+          <input type="text" id="solMontoPreview" class="input-control" value="$240.00" readonly style="background:var(--bg-soft); font-weight:700;" />
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo o justificación</label>
+        <input type="text" id="solMotivo" class="input-control" placeholder="Ej. Cobertura por incremento de demanda fin de semana" required />
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalSolicitud()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Registrar solicitud</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function abrirModalSolicitud() {
+  calcularMontoEstimado();
+  document.getElementById('modalSolicitud').style.display = 'grid';
+}
+
+function cerrarModalSolicitud() {
+  document.getElementById('modalSolicitud').style.display = 'none';
+}
+
+function calcularMontoEstimado() {
+  const sel = document.getElementById('solEmpleadoId');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+
+  const tarifa = parseFloat(opt.dataset.tarifa) || 120.0;
+  const horas = parseFloat(document.getElementById('solHoras').value) || 0.0;
+  const monto = tarifa * horas;
+  document.getElementById('solMontoPreview').value = `$${monto.toFixed(2)}`;
+}
+
+async function aprobarSolicitud(id) {
+  try {
+    const resp = await fetch(`/api/nomina/solicitudes/${id}/aprobar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (resp.ok) {
+      alert('Solicitud de horas extra APROBADA.');
+      window.location.reload();
+    } else {
+      alert('No se pudo aprobar la solicitud.');
+    }
+  } catch (err) {
+    alert(`Error de red: ${err.message}`);
+  }
+}
+
+async function rechazarSolicitud(id) {
+  if (!confirm('¿Estás seguro de rechazar esta solicitud de horas extra?')) return;
+  try {
+    const resp = await fetch(`/api/nomina/solicitudes/${id}/rechazar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (resp.ok) {
+      alert('Solicitud RECHAZADA.');
+      window.location.reload();
+    } else {
+      alert('No se pudo rechazar la solicitud.');
+    }
+  } catch (err) {
+    alert(`Error de red: ${err.message}`);
+  }
+}
+
+async function guardarSolicitud(e) {
+  e.preventDefault();
+  const payload = {
+    empleado_id: parseInt(document.getElementById('solEmpleadoId').value),
+    horas: parseFloat(document.getElementById('solHoras').value),
+    motivo: document.getElementById('solMotivo').value.trim()
+  };
+
+  try {
+    const resp = await fetch('/api/nomina/solicitudes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`Solicitud registrada por $${data.monto.toFixed(2)}.`);
+      window.location.reload();
+    } else {
+      alert(`Error: ${data.error || 'No se pudo registrar la solicitud'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  calcularMontoEstimado();
+});
+</script>
 {% endblock %}

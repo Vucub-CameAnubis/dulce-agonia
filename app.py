@@ -19,6 +19,21 @@ app.secret_key = os.environ.get("SECRET_KEY", "dulce-agonia-clave-secreta-2026")
 DB_PATH = "dulce_agonia.db"
 
 
+@app.context_processor
+def inject_global_data():
+    if "user_id" in session and session.get("user_role") == "admin":
+        try:
+            conn = get_db()
+            pendientes = conn.execute(
+                "SELECT COUNT(*) FROM solicitudes_horas_extra WHERE estado = 'Pendiente'"
+            ).fetchone()[0]
+            conn.close()
+            return {"solicitudes_pendientes_count": pendientes}
+        except Exception:
+            pass
+    return {"solicitudes_pendientes_count": 0}
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -180,6 +195,47 @@ def init_db():
                     "panadero",
                     1,
                 ),
+            ],
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM empleados").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO empleados (nombre, puesto, area, sucursal_id, salario_quincenal, tarifa_hora_extra, estado) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                ("Lucía Torres", "Encargada", "Centro", 1, 7800.0, 130.0, "Activo"),
+                ("Mario Reyes", "Vendedor", "Las Flores", 2, 5600.0, 110.0, "Activo"),
+                ("Elena Cruz", "Panadera", "Producción", None, 8400.0, 130.0, "Activo"),
+                ("Jorge Lara", "Repostero", "Producción", None, 8200.0, 130.0, "Activo"),
+                ("Rosa Méndez", "Cajera", "San Miguel", 3, 5800.0, 110.0, "Activo"),
+                ("Javier Soto", "Chofer / Repartidor", "Distribución", None, 6200.0, 120.0, "Activo"),
+                ("Marta León", "Vendedora", "Las Flores", 2, 5600.0, 110.0, "Activo"),
+                ("Raúl Díaz", "Hornero", "Producción", None, 7900.0, 130.0, "Activo"),
+            ],
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM asistencias").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO asistencias (empleado_id, hora_entrada, estado) VALUES (?, ?, ?)",
+            [
+                (1, "08:01", "Presente"),
+                (2, "08:12", "Retardo"),
+                (3, "05:58", "Presente"),
+                (4, "—", "Ausente"),
+                (5, "07:55", "Presente"),
+                (6, "07:30", "Presente"),
+                (7, "08:00", "Presente"),
+                (8, "06:05", "Presente"),
+            ],
+        )
+
+    if conn.execute("SELECT COUNT(*) FROM solicitudes_horas_extra").fetchone()[0] == 0:
+        conn.executemany(
+            "INSERT INTO solicitudes_horas_extra (empleado_id, horas, monto, motivo, estado) VALUES (?, ?, ?, ?, ?)",
+            [
+                (3, 4.0, 520.0, "Horneado especial de roscas y piezas gourmet", "Pendiente"),
+                (6, 3.5, 420.0, "Ruta adicional a sucursal Las Flores", "Pendiente"),
+                (7, 3.0, 360.0, "Cierre de inventario y mostrador en fin de semana", "Pendiente"),
+                (8, 2.0, 260.0, "Mantenimiento preventivo y limpieza de hornos", "Pendiente"),
             ],
         )
     conn.commit()
@@ -814,27 +870,291 @@ def api_reabastecer_insumo():
 @login_required
 @role_required("admin")
 def personal():
-    empleados = [
-        {"iniciales": "LT", "nombre": "Lucía Torres", "puesto": "Encargada", "area": "Centro", "entrada": "08:01", "estado": "Presente"},
-        {"iniciales": "MR", "nombre": "Mario Reyes", "puesto": "Vendedor", "area": "Las Flores", "entrada": "08:12", "estado": "Retardo"},
-        {"iniciales": "EC", "nombre": "Elena Cruz", "puesto": "Panadera", "area": "Producción", "entrada": "05:58", "estado": "Presente"},
-        {"iniciales": "JL", "nombre": "Jorge Lara", "puesto": "Repostero", "area": "Producción", "entrada": "—", "estado": "Ausente"},
-        {"iniciales": "RM", "nombre": "Rosa Méndez", "puesto": "Cajera", "area": "San Miguel", "entrada": "07:55", "estado": "Presente"},
-    ]
-    return render_template("personal.html", empleados=empleados)
+    conn = get_db()
+    rows = conn.execute(
+        """
+        SELECT e.id, e.nombre, e.puesto, e.area, e.salario_quincenal, e.tarifa_hora_extra, e.estado AS estado_empleado,
+               COALESCE(a.hora_entrada, '—') AS entrada,
+               COALESCE(a.estado, 'Sin registro') AS estado_asistencia
+        FROM empleados e
+        LEFT JOIN asistencias a ON a.empleado_id = e.id AND a.fecha = DATE('now', 'localtime')
+        WHERE e.estado = 'Activo'
+        ORDER BY e.area, e.nombre
+        """
+    ).fetchall()
+
+    empleados = []
+    presentes = 0
+    retardos = 0
+    ausentes = 0
+
+    for r in rows:
+        partes = r["nombre"].split()
+        iniciales = (partes[0][0] + (partes[1][0] if len(partes) > 1 else "")).upper()
+        estado_asis = r["estado_asistencia"]
+        if estado_asis == "Presente":
+            presentes += 1
+        elif estado_asis == "Retardo":
+            retardos += 1
+        else:
+            ausentes += 1
+
+        empleados.append({
+            "id": r["id"],
+            "iniciales": iniciales,
+            "nombre": r["nombre"],
+            "puesto": r["puesto"],
+            "area": r["area"],
+            "salario": r["salario_quincenal"],
+            "tarifa_extra": r["tarifa_hora_extra"],
+            "entrada": r["entrada"],
+            "estado": estado_asis,
+        })
+
+    total = len(empleados)
+    pct_asistencia = round((presentes / total * 100), 1) if total else 0.0
+
+    kpis = {
+        "total_colaboradores": total,
+        "activos_hoy": presentes + retardos,
+        "porcentaje_asistencia": pct_asistencia,
+        "retardos": retardos,
+        "ausentes": ausentes,
+        "vacantes": 3,
+    }
+
+    sucursales = conn.execute("SELECT id, nombre FROM sucursales ORDER BY id").fetchall()
+    conn.close()
+
+    return render_template(
+        "personal.html",
+        empleados=empleados,
+        kpis=kpis,
+        sucursales=sucursales,
+    )
+
+
+@app.route("/api/personal/empleados", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_agregar_empleado():
+    data = request.get_json()
+    if not data or not data.get("nombre") or not data.get("puesto") or not data.get("area"):
+        return jsonify({"error": "Nombre, puesto y área son obligatorios"}), 400
+
+    nombre = data["nombre"].strip()
+    puesto = data["puesto"].strip()
+    area = data["area"].strip()
+    sucursal_id = data.get("sucursal_id") or None
+    salario = float(data.get("salario_quincenal", 6000.0))
+    tarifa_extra = float(data.get("tarifa_hora_extra", 120.0))
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO empleados (nombre, puesto, area, sucursal_id, salario_quincenal, tarifa_hora_extra, estado) VALUES (?, ?, ?, ?, ?, ?, 'Activo')",
+        (nombre, puesto, area, sucursal_id, salario, tarifa_extra),
+    )
+    empleado_id = cur.lastrowid
+
+    hora_actual = datetime.now().strftime("%H:%M")
+    cur.execute(
+        "INSERT INTO asistencias (empleado_id, hora_entrada, estado) VALUES (?, ?, 'Presente')",
+        (empleado_id, hora_actual),
+    )
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "empleado_id": empleado_id, "nombre": nombre})
+
+
+@app.route("/api/personal/asistencias", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_actualizar_asistencia():
+    data = request.get_json()
+    if not data or "empleado_id" not in data or "estado" not in data:
+        return jsonify({"error": "Datos incompletos"}), 400
+
+    empleado_id = int(data["empleado_id"])
+    nuevo_estado = data["estado"]
+    hora_entrada = data.get("hora_entrada", datetime.now().strftime("%H:%M"))
+
+    conn = get_db()
+    cur = conn.cursor()
+    existente = cur.execute(
+        "SELECT id FROM asistencias WHERE empleado_id = ? AND fecha = DATE('now', 'localtime')",
+        (empleado_id,),
+    ).fetchone()
+
+    if existente:
+        cur.execute(
+            "UPDATE asistencias SET estado = ?, hora_entrada = ? WHERE id = ?",
+            (nuevo_estado, hora_entrada, existente["id"]),
+        )
+    else:
+        cur.execute(
+            "INSERT INTO asistencias (empleado_id, hora_entrada, estado) VALUES (?, ?, ?)",
+            (empleado_id, hora_entrada, nuevo_estado),
+        )
+
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "estado": nuevo_estado})
 
 
 @app.route("/nomina")
 @login_required
 @role_required("admin")
 def nomina():
-    solicitudes = [
-        {"iniciales": "EC", "nombre": "Elena Cruz", "area": "Producción", "horas": "4.0", "monto": 520},
-        {"iniciales": "JS", "nombre": "Javier Soto", "area": "Distribución", "horas": "3.5", "monto": 420},
-        {"iniciales": "ML", "nombre": "Marta León", "area": "Las Flores", "horas": "3.0", "monto": 360},
-        {"iniciales": "RD", "nombre": "Raúl Díaz", "area": "Producción", "horas": "2.0", "monto": 260},
+    conn = get_db()
+
+    solicitudes_rows = conn.execute(
+        """
+        SELECT she.id, she.empleado_id, e.nombre, e.area, she.horas, she.monto, she.motivo, she.fecha
+        FROM solicitudes_horas_extra she
+        JOIN empleados e ON e.id = she.empleado_id
+        WHERE she.estado = 'Pendiente'
+        ORDER BY she.id DESC
+        """
+    ).fetchall()
+
+    solicitudes = []
+    for s in solicitudes_rows:
+        partes = s["nombre"].split()
+        iniciales = (partes[0][0] + (partes[1][0] if len(partes) > 1 else "")).upper()
+        solicitudes.append({
+            "id": s["id"],
+            "iniciales": iniciales,
+            "nombre": s["nombre"],
+            "area": s["area"],
+            "horas": s["horas"],
+            "monto": int(s["monto"]),
+            "motivo": s["motivo"] or "Horas extra operativas",
+        })
+
+    nomina_por_area_rows = conn.execute(
+        """
+        SELECT area, SUM(salario_quincenal) AS monto, COUNT(*) AS count
+        FROM empleados
+        WHERE estado = 'Activo'
+        GROUP BY area
+        ORDER BY monto DESC
+        """
+    ).fetchall()
+
+    salarios_base_totales = sum(r["monto"] for r in nomina_por_area_rows) or 1.0
+
+    areas = [
+        {
+            "area": r["area"],
+            "monto": int(r["monto"]),
+            "porcentaje": round((r["monto"] / salarios_base_totales) * 100),
+            "empleados": r["count"],
+        }
+        for r in nomina_por_area_rows
     ]
-    return render_template("nomina.html", solicitudes=solicitudes)
+
+    horas_extra_aprobadas = conn.execute(
+        "SELECT COALESCE(SUM(horas), 0), COALESCE(SUM(monto), 0) FROM solicitudes_horas_extra WHERE estado = 'Aprobada'"
+    ).fetchone()
+
+    total_horas_aprobadas = float(horas_extra_aprobadas[0])
+    total_monto_horas_extra = float(horas_extra_aprobadas[1])
+
+    horas_pendientes = conn.execute(
+        "SELECT COUNT(*), COALESCE(SUM(horas), 0) FROM solicitudes_horas_extra WHERE estado = 'Pendiente'"
+    ).fetchone()
+
+    num_solicitudes_pend = horas_pendientes[0]
+    total_horas_pend = float(horas_pendientes[1])
+
+    nomina_estimada = salarios_base_totales + total_monto_horas_extra
+
+    kpis = {
+        "nomina_estimada": int(nomina_estimada),
+        "horas_extra_total": total_horas_aprobadas,
+        "monto_horas_extra": int(total_monto_horas_extra),
+        "solicitudes_pendientes": num_solicitudes_pend,
+        "horas_pendientes": total_horas_pend,
+        "periodo": "01–15 periodo actual",
+    }
+
+    empleados = conn.execute(
+        "SELECT id, nombre, puesto, tarifa_hora_extra FROM empleados WHERE estado = 'Activo' ORDER BY nombre"
+    ).fetchall()
+    conn.close()
+
+    return render_template(
+        "nomina.html",
+        solicitudes=solicitudes,
+        areas=areas,
+        kpis=kpis,
+        empleados=empleados,
+    )
+
+
+@app.route("/api/nomina/solicitudes/<int:id>/aprobar", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_aprobar_horas_extra(id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE solicitudes_horas_extra SET estado = 'Aprobada' WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mensaje": "Solicitud aprobada correctamente"})
+
+
+@app.route("/api/nomina/solicitudes/<int:id>/rechazar", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_rechazar_horas_extra(id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE solicitudes_horas_extra SET estado = 'Rechazada' WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mensaje": "Solicitud rechazada"})
+
+
+@app.route("/api/nomina/solicitudes", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_crear_solicitud_horas_extra():
+    data = request.get_json()
+    if not data or "empleado_id" not in data or "horas" not in data:
+        return jsonify({"error": "Empleado y horas son obligatorios"}), 400
+
+    try:
+        empleado_id = int(data["empleado_id"])
+        horas = float(data["horas"])
+        if horas <= 0:
+            return jsonify({"error": "Las horas deben ser mayores a 0"}), 400
+    except (ValueError, TypeError):
+        return jsonify({"error": "Formato no válido"}), 400
+
+    motivo = data.get("motivo", "Turno extendido").strip()
+
+    conn = get_db()
+    cur = conn.cursor()
+    emp = cur.execute("SELECT id, tarifa_hora_extra FROM empleados WHERE id = ?", (empleado_id,)).fetchone()
+    if not emp:
+        conn.close()
+        return jsonify({"error": "Empleado no encontrado"}), 404
+
+    tarifa = float(emp["tarifa_hora_extra"] or 120.0)
+    monto = round(horas * tarifa, 2)
+
+    cur.execute(
+        "INSERT INTO solicitudes_horas_extra (empleado_id, horas, monto, motivo, estado) VALUES (?, ?, ?, ?, 'Pendiente')",
+        (empleado_id, horas, monto, motivo),
+    )
+    sol_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "solicitud_id": sol_id, "monto": monto})
 
 
 if __name__ == "__main__":

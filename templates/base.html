@@ -72,7 +72,9 @@
           <li>
             <a href="{{ url_for('nomina') }}" class="nav-link {% if active_page == 'nomina' %}active{% endif %}">
               <span class="nav-link-left">🕒 Nómina</span>
-              <span class="badge-count">4</span>
+              {% if solicitudes_pendientes_count > 0 %}
+              <span class="badge-count">{{ solicitudes_pendientes_count }}</span>
+              {% endif %}
             </a>
           </li>
           {% endif %}
