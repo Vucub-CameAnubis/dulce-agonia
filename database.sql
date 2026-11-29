@@ -120,6 +120,30 @@ CREATE TABLE IF NOT EXISTS asistencias (
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
 
+CREATE TABLE IF NOT EXISTS periodos_nomina (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    periodo TEXT NOT NULL,
+    fecha_procesado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total_salarios REAL NOT NULL,
+    total_horas_extra REAL NOT NULL,
+    total_neto REAL NOT NULL,
+    num_empleados INTEGER NOT NULL,
+    estado TEXT DEFAULT 'Procesada',
+    notas TEXT
+);
+
+CREATE TABLE IF NOT EXISTS detalle_nomina_empleados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    periodo_id INTEGER NOT NULL,
+    empleado_id INTEGER NOT NULL,
+    salario_base REAL NOT NULL,
+    horas_extra REAL NOT NULL DEFAULT 0.0,
+    monto_horas_extra REAL NOT NULL DEFAULT 0.0,
+    total_pagar REAL NOT NULL,
+    FOREIGN KEY (periodo_id) REFERENCES periodos_nomina(id) ON DELETE CASCADE,
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+
 CREATE TABLE IF NOT EXISTS solicitudes_horas_extra (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     empleado_id INTEGER NOT NULL,
@@ -129,6 +153,30 @@ CREATE TABLE IF NOT EXISTS solicitudes_horas_extra (
     motivo TEXT,
     estado TEXT NOT NULL DEFAULT 'Pendiente',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+
+CREATE TABLE IF NOT EXISTS periodos_nomina (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    periodo TEXT NOT NULL,
+    fecha_procesado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    total_salarios REAL NOT NULL,
+    total_horas_extra REAL NOT NULL,
+    total_neto REAL NOT NULL,
+    num_empleados INTEGER NOT NULL,
+    estado TEXT DEFAULT 'Procesada',
+    notas TEXT
+);
+
+CREATE TABLE IF NOT EXISTS detalle_nomina_empleados (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    periodo_id INTEGER NOT NULL,
+    empleado_id INTEGER NOT NULL,
+    salario_base REAL NOT NULL,
+    horas_extra REAL NOT NULL DEFAULT 0.0,
+    monto_horas_extra REAL NOT NULL DEFAULT 0.0,
+    total_pagar REAL NOT NULL,
+    FOREIGN KEY (periodo_id) REFERENCES periodos_nomina(id) ON DELETE CASCADE,
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
 

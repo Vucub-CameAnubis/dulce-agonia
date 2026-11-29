@@ -809,7 +809,7 @@ def recetas():
     rows = conn.execute(
         """
         SELECT r.id, r.nombre, r.categoria, r.rendimiento_piezas, r.costo_lote, r.estado,
-               p.nombre AS producto_vinculado,
+               r.producto_id, p.nombre AS producto_vinculado,
                COUNT(ri.id) AS num_ingredientes
         FROM recetas r
         LEFT JOIN productos p ON p.id = r.producto_id
@@ -820,7 +820,7 @@ def recetas():
     ).fetchall()
 
     productos = conn.execute("SELECT id, nombre FROM productos ORDER BY nombre").fetchall()
-    insumos = conn.execute("SELECT id, nombre, unidad_medida FROM insumos ORDER BY nombre").fetchall()
+    insumos_rows = conn.execute("SELECT id, nombre, unidad_medida, costo_unitario FROM insumos ORDER BY nombre").fetchall()
     conn.close()
 
     lista = [
@@ -832,11 +832,23 @@ def recetas():
             "rendimiento_piezas": r["rendimiento_piezas"],
             "costo_lote": float(r["costo_lote"] or 0.0),
             "estado": r["estado"],
+            "producto_id": r["producto_id"],
             "producto_vinculado": r["producto_vinculado"],
             "num_ingredientes": r["num_ingredientes"],
         }
         for r in rows
     ]
+
+    insumos = [
+        {
+            "id": i["id"],
+            "nombre": i["nombre"],
+            "unidad_medida": i["unidad_medida"],
+            "costo_unitario": float(i["costo_unitario"] or 0.0),
+        }
+        for i in insumos_rows
+    ]
+
     return render_template("recetas.html", recetas=lista, productos=productos, insumos=insumos)
 
 
@@ -854,6 +866,10 @@ def api_crear_receta():
     costo_lote = float(data.get("costo_lote", 0.0))
     estado = data.get("estado", "Activa")
     producto_id = data.get("producto_id") or None
+    if producto_id in ("", "null", None):
+        producto_id = None
+    else:
+        producto_id = int(producto_id)
 
     conn = get_db()
     cur = conn.cursor()
@@ -862,10 +878,143 @@ def api_crear_receta():
         (producto_id, nombre, categoria, rendimiento, costo_lote, estado),
     )
     receta_id = cur.lastrowid
+
+    # Si se enviaron ingredientes iniciales
+    if "ingredientes" in data and isinstance(data["ingredientes"], list):
+        for ing in data["ingredientes"]:
+            insumo_id = int(ing.get("insumo_id", 0))
+            cantidad = float(ing.get("cantidad", 0.0))
+            if insumo_id > 0 and cantidad > 0:
+                cur.execute(
+                    "INSERT INTO receta_ingredientes (receta_id, insumo_id, cantidad) VALUES (?, ?, ?)",
+                    (receta_id, insumo_id, cantidad),
+                )
+
     conn.commit()
     conn.close()
 
     return jsonify({"ok": True, "receta_id": receta_id})
+
+
+@app.route("/api/recetas/<int:id>", methods=["GET"])
+@login_required
+@role_required("admin", "panadero")
+def api_obtener_receta(id):
+    conn = get_db()
+    receta = conn.execute(
+        """
+        SELECT r.id, r.nombre, r.categoria, r.rendimiento_piezas, r.costo_lote, r.estado,
+               r.producto_id, p.nombre AS producto_vinculado
+        FROM recetas r
+        LEFT JOIN productos p ON p.id = r.producto_id
+        WHERE r.id = ?
+        """,
+        (id,),
+    ).fetchone()
+
+    if not receta:
+        conn.close()
+        return jsonify({"error": "Receta no encontrada"}), 404
+
+    ingredientes = conn.execute(
+        """
+        SELECT ri.id, ri.insumo_id, ri.cantidad, i.nombre, i.unidad_medida, i.costo_unitario
+        FROM receta_ingredientes ri
+        JOIN insumos i ON i.id = ri.insumo_id
+        WHERE ri.receta_id = ?
+        ORDER BY i.nombre
+        """,
+        (id,),
+    ).fetchall()
+    conn.close()
+
+    return jsonify({
+        "id": receta["id"],
+        "nombre": receta["nombre"],
+        "categoria": receta["categoria"],
+        "rendimiento_piezas": receta["rendimiento_piezas"],
+        "costo_lote": float(receta["costo_lote"] or 0.0),
+        "estado": receta["estado"],
+        "producto_id": receta["producto_id"],
+        "producto_vinculado": receta["producto_vinculado"],
+        "ingredientes": [
+            {
+                "id": ing["id"],
+                "insumo_id": ing["insumo_id"],
+                "nombre": ing["nombre"],
+                "cantidad": float(ing["cantidad"]),
+                "unidad": ing["unidad_medida"],
+                "costo_unitario": float(ing["costo_unitario"] or 0.0),
+            }
+            for ing in ingredientes
+        ],
+    })
+
+
+@app.route("/api/recetas/<int:id>", methods=["PUT", "POST"])
+@login_required
+@role_required("admin", "panadero")
+def api_actualizar_receta(id):
+    data = request.get_json()
+    if not data or not data.get("nombre") or not data.get("categoria"):
+        return jsonify({"error": "Nombre y categoría son requeridos"}), 400
+
+    nombre = data["nombre"].strip()
+    categoria = data["categoria"].strip()
+    rendimiento = int(data.get("rendimiento_piezas", 24))
+    costo_lote = float(data.get("costo_lote", 0.0))
+    estado = data.get("estado", "Activa")
+    producto_id = data.get("producto_id")
+    if producto_id in ("", "null", None):
+        producto_id = None
+    else:
+        producto_id = int(producto_id)
+
+    conn = get_db()
+    cur = conn.cursor()
+    existe = cur.execute("SELECT id FROM recetas WHERE id = ?", (id,)).fetchone()
+    if not existe:
+        conn.close()
+        return jsonify({"error": "Receta no encontrada"}), 404
+
+    cur.execute(
+        """
+        UPDATE recetas
+        SET nombre = ?, categoria = ?, rendimiento_piezas = ?, costo_lote = ?, estado = ?, producto_id = ?
+        WHERE id = ?
+        """,
+        (nombre, categoria, rendimiento, costo_lote, estado, producto_id, id),
+    )
+
+    # Si se envían ingredientes, actualizar receta_ingredientes
+    if "ingredientes" in data and isinstance(data["ingredientes"], list):
+        cur.execute("DELETE FROM receta_ingredientes WHERE receta_id = ?", (id,))
+        for ing in data["ingredientes"]:
+            insumo_id = int(ing.get("insumo_id", 0))
+            cantidad = float(ing.get("cantidad", 0.0))
+            if insumo_id > 0 and cantidad > 0:
+                cur.execute(
+                    "INSERT INTO receta_ingredientes (receta_id, insumo_id, cantidad) VALUES (?, ?, ?)",
+                    (id, insumo_id, cantidad),
+                )
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "mensaje": "Receta actualizada exitosamente"})
+
+
+@app.route("/api/recetas/<int:id>", methods=["DELETE"])
+@login_required
+@role_required("admin")
+def api_eliminar_receta(id):
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM receta_ingredientes WHERE receta_id = ?", (id,))
+    cur.execute("DELETE FROM recetas WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+    return jsonify({"ok": True, "mensaje": "Receta eliminada correctamente"})
 
 
 @app.route("/produccion")
@@ -1263,18 +1412,102 @@ def nomina():
 
     nomina_estimada = salarios_base_totales + total_monto_horas_extra
 
+    # Periodo sugerido dinámico
+    ahora = datetime.now()
+    meses_es = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ]
+    nombre_mes = meses_es[ahora.month - 1]
+    if ahora.day <= 15:
+        periodo_sugerido = f"1ra Quincena {nombre_mes} {ahora.year} (01–15 {nombre_mes})"
+        periodo_resumido = f"01–15 {nombre_mes}"
+    else:
+        periodo_sugerido = f"2da Quincena {nombre_mes} {ahora.year} (16–fin {nombre_mes})"
+        periodo_resumido = f"16–fin {nombre_mes}"
+
     kpis = {
         "nomina_estimada": int(nomina_estimada),
         "horas_extra_total": total_horas_aprobadas,
         "monto_horas_extra": int(total_monto_horas_extra),
         "solicitudes_pendientes": num_solicitudes_pend,
         "horas_pendientes": total_horas_pend,
-        "periodo": "01–15 periodo actual",
+        "periodo": periodo_resumido,
+        "periodo_completo": periodo_sugerido,
     }
 
     empleados = conn.execute(
         "SELECT id, nombre, puesto, tarifa_hora_extra FROM empleados WHERE estado = 'Activo' ORDER BY nombre"
     ).fetchall()
+
+    # Desglose completo de cada colaborador activo
+    empleados_activos_rows = conn.execute(
+        """
+        SELECT e.id, e.nombre, e.puesto, e.area, e.sucursal_id, e.salario_quincenal, e.tarifa_hora_extra,
+               s.nombre AS sucursal_nombre
+        FROM empleados e
+        LEFT JOIN sucursales s ON s.id = e.sucursal_id
+        WHERE e.estado = 'Activo'
+        ORDER BY e.area, e.nombre
+        """
+    ).fetchall()
+
+    desglose_empleados = []
+    totales_desglose = {
+        "total_empleados": len(empleados_activos_rows),
+        "salario_base": 0.0,
+        "horas_extra": 0.0,
+        "monto_horas_extra": 0.0,
+        "total_neto": 0.0,
+    }
+
+    for emp in empleados_activos_rows:
+        emp_id = emp["id"]
+        salario_base = float(emp["salario_quincenal"] or 0.0)
+
+        # Horas extra aprobadas pendientes para este empleado
+        he_info = conn.execute(
+            "SELECT COALESCE(SUM(horas), 0), COALESCE(SUM(monto), 0) FROM solicitudes_horas_extra WHERE empleado_id = ? AND estado = 'Aprobada'",
+            (emp_id,),
+        ).fetchone()
+        h_extra = float(he_info[0])
+        m_extra = float(he_info[1])
+        total_emp = salario_base + m_extra
+
+        totales_desglose["salario_base"] += salario_base
+        totales_desglose["horas_extra"] += h_extra
+        totales_desglose["monto_horas_extra"] += m_extra
+        totales_desglose["total_neto"] += total_emp
+
+        partes = emp["nombre"].split()
+        iniciales = (partes[0][0] + (partes[1][0] if len(partes) > 1 else "")).upper()
+
+        desglose_empleados.append({
+            "id": emp_id,
+            "nombre": emp["nombre"],
+            "iniciales": iniciales,
+            "puesto": emp["puesto"],
+            "area": emp["area"],
+            "sucursal": emp["sucursal_nombre"] or "Matriz",
+            "salario_base": salario_base,
+            "tarifa_hora_extra": float(emp["tarifa_hora_extra"] or 120.0),
+            "horas_extra": h_extra,
+            "monto_horas_extra": m_extra,
+            "total_pagar": total_emp,
+            "tiene_horas_extra": h_extra > 0,
+        })
+
+    # Historial de nóminas procesadas
+    historial_rows = conn.execute(
+        """
+        SELECT id, periodo, strftime('%d/%m/%Y %H:%M', datetime(fecha_procesado, 'localtime')) AS fecha,
+               total_salarios, total_horas_extra, total_neto, num_empleados, estado, notas
+        FROM periodos_nomina
+        ORDER BY id DESC
+        """
+    ).fetchall()
+    historial_nominas = [dict(r) for r in historial_rows]
+
     conn.close()
 
     return render_template(
@@ -1283,7 +1516,141 @@ def nomina():
         areas=areas,
         kpis=kpis,
         empleados=empleados,
+        desglose_empleados=desglose_empleados,
+        totales_desglose=totales_desglose,
+        historial_nominas=historial_nominas,
+        periodo_sugerido=periodo_sugerido,
     )
+
+
+@app.route("/api/nomina/procesar", methods=["POST"])
+@login_required
+@role_required("admin")
+def api_procesar_nomina():
+    data = request.get_json() or {}
+    periodo = data.get("periodo", "Quincena Actual").strip()
+    notas = data.get("notas", "").strip()
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    # Empleados activos
+    empleados_activos = cur.execute(
+        "SELECT id, nombre, salario_quincenal FROM empleados WHERE estado = 'Activo'"
+    ).fetchall()
+
+    if not empleados_activos:
+        conn.close()
+        return jsonify({"error": "No hay colaboradores activos registrados para procesar la nómina"}), 400
+
+    total_salarios = 0.0
+    total_horas_extra = 0.0
+    total_neto = 0.0
+    desglose_insertar = []
+
+    for emp in empleados_activos:
+        emp_id = emp["id"]
+        salario_base = float(emp["salario_quincenal"] or 0.0)
+
+        # Horas extra aprobadas pendientes para este empleado
+        he = cur.execute(
+            "SELECT COALESCE(SUM(horas), 0), COALESCE(SUM(monto), 0) FROM solicitudes_horas_extra WHERE empleado_id = ? AND estado = 'Aprobada'",
+            (emp_id,),
+        ).fetchone()
+        h_extra = float(he[0])
+        m_extra = float(he[1])
+        total_emp = salario_base + m_extra
+
+        total_salarios += salario_base
+        total_horas_extra += m_extra
+        total_neto += total_emp
+
+        desglose_insertar.append((emp_id, salario_base, h_extra, m_extra, total_emp))
+
+    # Guardar cabecera del periodo procesado
+    cur.execute(
+        """
+        INSERT INTO periodos_nomina (periodo, total_salarios, total_horas_extra, total_neto, num_empleados, estado, notas)
+        VALUES (?, ?, ?, ?, ?, 'Procesada', ?)
+        """,
+        (periodo, total_salarios, total_horas_extra, total_neto, len(empleados_activos), notas),
+    )
+    periodo_id = cur.lastrowid
+
+    # Guardar renglones detallados de cada empleado
+    for d in desglose_insertar:
+        cur.execute(
+            """
+            INSERT INTO detalle_nomina_empleados (periodo_id, empleado_id, salario_base, horas_extra, monto_horas_extra, total_pagar)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (periodo_id, d[0], d[1], d[2], d[3], d[4]),
+        )
+
+    # Marcar solicitudes de horas extra aprobadas como 'Pagada'
+    cur.execute("UPDATE solicitudes_horas_extra SET estado = 'Pagada' WHERE estado = 'Aprobada'")
+
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "periodo_id": periodo_id,
+        "mensaje": f"Nómina de '{periodo}' procesada con éxito por un monto de ${total_neto:,.2f} MXN.",
+        "total_neto": total_neto,
+        "num_empleados": len(empleados_activos),
+    })
+
+
+@app.route("/api/nomina/periodos/<int:id>", methods=["GET"])
+@login_required
+@role_required("admin")
+def api_detalle_periodo_nomina(id):
+    conn = get_db()
+    periodo = conn.execute("SELECT * FROM periodos_nomina WHERE id = ?", (id,)).fetchone()
+    if not periodo:
+        conn.close()
+        return jsonify({"error": "Periodo no encontrado"}), 404
+
+    detalles = conn.execute(
+        """
+        SELECT dne.*, e.nombre, e.puesto, e.area
+        FROM detalle_nomina_empleados dne
+        JOIN empleados e ON e.id = dne.empleado_id
+        WHERE dne.periodo_id = ?
+        ORDER BY e.area, e.nombre
+        """,
+        (id,),
+    ).fetchall()
+    conn.close()
+
+    return jsonify({
+        "periodo": {
+            "id": periodo["id"],
+            "periodo": periodo["periodo"],
+            "fecha": periodo["fecha_procesado"],
+            "total_salarios": float(periodo["total_salarios"]),
+            "total_horas_extra": float(periodo["total_horas_extra"]),
+            "total_neto": float(periodo["total_neto"]),
+            "num_empleados": periodo["num_empleados"],
+            "estado": periodo["estado"],
+            "notas": periodo["notas"],
+        },
+        "detalles": [
+            {
+                "id": d["id"],
+                "empleado_id": d["empleado_id"],
+                "nombre": d["nombre"],
+                "puesto": d["puesto"],
+                "area": d["area"],
+                "salario_base": float(d["salario_base"]),
+                "horas_extra": float(d["horas_extra"]),
+                "monto_horas_extra": float(d["monto_horas_extra"]),
+                "total_pagar": float(d["total_pagar"]),
+            }
+            for d in detalles
+        ],
+    })
 
 
 @app.route("/api/nomina/solicitudes/<int:id>/aprobar", methods=["POST"])

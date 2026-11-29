@@ -36,6 +36,7 @@
         <th>INGREDIENTES</th>
         <th>COSTO / LOTE</th>
         <th>ESTADO</th>
+        <th style="text-align: right;">ACCIONES</th>
       </tr>
     </thead>
     <tbody id="tablaRecetas">
@@ -67,6 +68,11 @@
             <span class="pill pill-gray">Borrador</span>
           {% endif %}
         </td>
+        <td style="text-align: right;">
+          <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-radius: 6px;" onclick="abrirModalEditarReceta({{ r.id }})">
+            ✏️ Editar
+          </button>
+        </td>
       </tr>
       {% endfor %}
     </tbody>
@@ -74,8 +80,8 @@
 </div>
 
 <!-- MODAL NUEVA RECETA -->
-<div id="modalReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
-  <div class="card" style="width:100%; max-width:500px;">
+<div id="modalReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px; overflow-y:auto;">
+  <div class="card" style="width:100%; max-width:520px; margin:auto;">
     <div class="module-tag">ESTANDARIZACIÓN</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva receta</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
@@ -138,16 +144,126 @@
     </form>
   </div>
 </div>
+
+<!-- MODAL EDITAR RECETA -->
+<div id="modalEditarReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:60; place-items:center; padding:20px; overflow-y:auto;">
+  <div class="card" style="width:100%; max-width:640px; max-height:92vh; overflow-y:auto; margin:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
+      <div>
+        <div class="module-tag">MODIFICAR FÓRMULA</div>
+        <h2 style="font-size: 22px; margin-top: 4px;">Editar Receta</h2>
+      </div>
+      <button type="button" onclick="cerrarModalEditarReceta()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
+    </div>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
+      Actualiza los datos básicos, el rendimiento y los insumos requeridos por lote.
+    </p>
+
+    <form id="formEditarReceta" onsubmit="guardarEdicionReceta(event)">
+      <input type="hidden" id="editRecetaId" />
+
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la receta</label>
+        <input type="text" id="editRecetaNombre" class="input-control" required />
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Categoría</label>
+          <select id="editRecetaCategoria" class="select-control" required>
+            <option value="Pan dulce">Pan dulce</option>
+            <option value="Pan blanco">Pan blanco</option>
+            <option value="Repostería">Repostería</option>
+            <option value="Producto estrella">Producto estrella</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rendimiento (piezas por lote)</label>
+          <input type="number" id="editRecetaRendimiento" class="input-control" min="1" required />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+            <label style="font-size: 12px; font-weight: 600;">Costo / lote ($ MXN)</label>
+            <button type="button" onclick="recalcularCostoPorIngredientes()" style="background:none; border:none; color:var(--green-primary); font-size:11px; cursor:pointer; font-weight:600;">⚡ Autocalcular</button>
+          </div>
+          <input type="number" step="0.10" id="editRecetaCosto" class="input-control" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado de la receta</label>
+          <select id="editRecetaEstado" class="select-control">
+            <option value="Activa">Activa</option>
+            <option value="Borrador">Borrador</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 18px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta (mostrador)</label>
+        <select id="editRecetaProductoId" class="select-control">
+          <option value="">-- Sin vincular directamente --</option>
+          {% for p in productos %}
+          <option value="{{ p.id }}">{{ p.nombre }}</option>
+          {% endfor %}
+        </select>
+        <span style="font-size: 11px; color: var(--text-muted); display:block; margin-top: 4px;">
+          Al ordenar producción de esta receta, se sumarán piezas automáticamente a este producto.
+        </span>
+      </div>
+
+      <!-- SECCIÓN INGREDIENTES DE LA RECETA -->
+      <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-bottom: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+          <div>
+            <label style="font-size: 12px; font-weight: 700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">
+              Ingredientes necesarios por lote
+            </label>
+            <div style="font-size: 11px; color: var(--text-muted);">Se descuentan del almacén al producir.</div>
+          </div>
+          <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="agregarFilaIngredienteEdit()">
+            + Agregar insumo
+          </button>
+        </div>
+
+        <div id="contenedorIngredientesEdit" style="display:flex; flex-direction:column; gap:8px;">
+          <!-- Filas dinámicas -->
+        </div>
+
+        <div id="sinIngredientesMsg" style="display:none; text-align:center; padding:18px; color:var(--text-muted); font-size:12px; background:var(--bg-soft); border-radius:8px;">
+          Esta receta aún no tiene ingredientes asignados. Haz clic en <strong>+ Agregar insumo</strong> para añadirlos.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; border-top: 1px solid var(--border-color); padding-top: 16px;">
+        <button type="button" onclick="eliminarRecetaActual()" class="btn" style="background:var(--terracotta-soft); color:var(--terracotta); font-size:12px;">
+          🗑️ Eliminar
+        </button>
+        <div style="display:flex; gap: 10px;">
+          <button type="button" onclick="cerrarModalEditarReceta()" class="btn btn-outline">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
+const catalogoInsumos = {{ insumos|tojson }};
+
 function abrirModalReceta() {
   document.getElementById('modalReceta').style.display = 'grid';
 }
 
 function cerrarModalReceta() {
   document.getElementById('modalReceta').style.display = 'none';
+}
+
+function cerrarModalEditarReceta() {
+  document.getElementById('modalEditarReceta').style.display = 'none';
 }
 
 function filtrarRecetas() {
@@ -170,6 +286,191 @@ function filtrarRecetas() {
   });
 
   document.getElementById('totalRecetasVisibles').textContent = visibles;
+}
+
+async function abrirModalEditarReceta(id) {
+  try {
+    const resp = await fetch(`/api/recetas/${id}`);
+    if (!resp.ok) {
+      alert('No se pudo cargar la información de la receta.');
+      return;
+    }
+    const r = await resp.json();
+
+    document.getElementById('editRecetaId').value = r.id;
+    document.getElementById('editRecetaNombre').value = r.nombre;
+    document.getElementById('editRecetaCategoria').value = r.categoria;
+    document.getElementById('editRecetaRendimiento').value = r.rendimiento_piezas;
+    document.getElementById('editRecetaCosto').value = r.costo_lote.toFixed(2);
+    document.getElementById('editRecetaEstado').value = r.estado;
+    document.getElementById('editRecetaProductoId').value = r.producto_id ? r.producto_id : '';
+
+    const contenedor = document.getElementById('contenedorIngredientesEdit');
+    contenedor.innerHTML = '';
+
+    if (r.ingredientes && r.ingredientes.length > 0) {
+      document.getElementById('sinIngredientesMsg').style.display = 'none';
+      r.ingredientes.forEach(ing => {
+        agregarFilaIngredienteEdit(ing.insumo_id, ing.cantidad);
+      });
+    } else {
+      document.getElementById('sinIngredientesMsg').style.display = 'block';
+    }
+
+    document.getElementById('modalEditarReceta').style.display = 'grid';
+  } catch (err) {
+    alert(`Error de red al consultar receta: ${err.message}`);
+  }
+}
+
+function agregarFilaIngredienteEdit(insumoId = null, cantidad = 1.0) {
+  document.getElementById('sinIngredientesMsg').style.display = 'none';
+  const contenedor = document.getElementById('contenedorIngredientesEdit');
+
+  const fila = document.createElement('div');
+  fila.className = 'fila-ingrediente-edit';
+  fila.style.display = 'grid';
+  fila.style.gridTemplateColumns = '2fr 1fr auto auto';
+  fila.style.gap = '8px';
+  fila.style.alignItems = 'center';
+
+  let opciones = '<option value="">-- Seleccionar insumo --</option>';
+  catalogoInsumos.forEach(ins => {
+    const selected = (insumoId && ins.id === insumoId) ? 'selected' : '';
+    opciones += `<option value="${ins.id}" data-unidad="${ins.unidad_medida}" data-costo="${ins.costo_unitario}" ${selected}>${ins.nombre} (${ins.unidad_medida})</option>`;
+  });
+
+  fila.innerHTML = `
+    <select class="select-control sel-insumo" onchange="actualizarUnidadFila(this)" required>
+      ${opciones}
+    </select>
+    <div style="display:flex; align-items:center; gap:4px;">
+      <input type="number" step="0.01" min="0.01" class="input-control inp-cantidad" value="${cantidad}" oninput="recalcularCostoPorIngredientes()" required />
+      <span class="lbl-unidad" style="font-size:11px; color:var(--text-muted); min-width:24px;">kg</span>
+    </div>
+    <span class="lbl-subtotal" style="font-size:12px; font-weight:600; min-width:60px; text-align:right;">$0.00</span>
+    <button type="button" class="btn" style="padding:6px 8px; background:var(--terracotta-soft); color:var(--terracotta); border-radius:6px;" onclick="eliminarFilaIngrediente(this)" title="Quitar insumo">✕</button>
+  `;
+
+  contenedor.appendChild(fila);
+  const sel = fila.querySelector('.sel-insumo');
+  actualizarUnidadFila(sel);
+}
+
+function actualizarUnidadFila(selectEl) {
+  const fila = selectEl.closest('.fila-ingrediente-edit');
+  const opt = selectEl.options[selectEl.selectedIndex];
+  const unidadSpan = fila.querySelector('.lbl-unidad');
+  const subtotalSpan = fila.querySelector('.lbl-subtotal');
+  const cantInput = fila.querySelector('.inp-cantidad');
+
+  if (opt && opt.dataset.unidad) {
+    unidadSpan.textContent = opt.dataset.unidad;
+    const costoUnit = parseFloat(opt.dataset.costo) || 0;
+    const cant = parseFloat(cantInput.value) || 0;
+    subtotalSpan.textContent = `$${(costoUnit * cant).toFixed(2)}`;
+  } else {
+    unidadSpan.textContent = '-';
+    subtotalSpan.textContent = '$0.00';
+  }
+}
+
+function eliminarFilaIngrediente(btn) {
+  const fila = btn.closest('.fila-ingrediente-edit');
+  fila.remove();
+  const contenedor = document.getElementById('contenedorIngredientesEdit');
+  if (contenedor.children.length === 0) {
+    document.getElementById('sinIngredientesMsg').style.display = 'block';
+  }
+  recalcularCostoPorIngredientes();
+}
+
+function recalcularCostoPorIngredientes() {
+  let costoTotal = 0;
+  const filas = document.querySelectorAll('.fila-ingrediente-edit');
+  filas.forEach(f => {
+    const sel = f.querySelector('.sel-insumo');
+    const cantInput = f.querySelector('.inp-cantidad');
+    const subtotalSpan = f.querySelector('.lbl-subtotal');
+    const opt = sel.options[sel.selectedIndex];
+
+    if (opt && opt.dataset.costo) {
+      const costoUnit = parseFloat(opt.dataset.costo) || 0;
+      const cant = parseFloat(cantInput.value) || 0;
+      const sub = costoUnit * cant;
+      subtotalSpan.textContent = `$${sub.toFixed(2)}`;
+      costoTotal += sub;
+    }
+  });
+
+  if (costoTotal > 0) {
+    document.getElementById('editRecetaCosto').value = costoTotal.toFixed(2);
+  }
+}
+
+async function guardarEdicionReceta(e) {
+  e.preventDefault();
+  const id = document.getElementById('editRecetaId').value;
+
+  const ingredientes = [];
+  document.querySelectorAll('.fila-ingrediente-edit').forEach(f => {
+    const insumoId = f.querySelector('.sel-insumo').value;
+    const cantidad = f.querySelector('.inp-cantidad').value;
+    if (insumoId && cantidad) {
+      ingredientes.push({
+        insumo_id: parseInt(insumoId),
+        cantidad: parseFloat(cantidad)
+      });
+    }
+  });
+
+  const payload = {
+    nombre: document.getElementById('editRecetaNombre').value.trim(),
+    categoria: document.getElementById('editRecetaCategoria').value,
+    rendimiento_piezas: parseInt(document.getElementById('editRecetaRendimiento').value),
+    costo_lote: parseFloat(document.getElementById('editRecetaCosto').value) || 0.0,
+    estado: document.getElementById('editRecetaEstado').value,
+    producto_id: document.getElementById('editRecetaProductoId').value ? parseInt(document.getElementById('editRecetaProductoId').value) : null,
+    ingredientes: ingredientes
+  };
+
+  try {
+    const resp = await fetch(`/api/recetas/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const resData = await resp.json();
+    if (resp.ok) {
+      alert('¡Receta actualizada exitosamente!');
+      window.location.reload();
+    } else {
+      alert(`Error al actualizar: ${resData.error || 'Error inesperado'}`);
+    }
+  } catch (err) {
+    alert(`Error de red: ${err.message}`);
+  }
+}
+
+async function eliminarRecetaActual() {
+  const id = document.getElementById('editRecetaId').value;
+  const nombre = document.getElementById('editRecetaNombre').value;
+  if (!confirm(`¿Estás seguro de que deseas eliminar permanentemente la receta "${nombre}"?`)) {
+    return;
+  }
+
+  try {
+    const resp = await fetch(`/api/recetas/${id}`, { method: 'DELETE' });
+    const resData = await resp.json();
+    if (resp.ok) {
+      alert('Receta eliminada correctamente.');
+      window.location.reload();
+    } else {
+      alert(`Error al eliminar: ${resData.error || 'No se pudo eliminar la receta'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
+  }
 }
 
 async function guardarNuevaReceta(e) {
