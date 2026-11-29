@@ -13,10 +13,9 @@
   <div style="display: flex; gap: 10px;">
     <select class="select-control" style="width: auto;">
       <option>Todas las sucursales</option>
-      <option>Centro</option>
-      <option>Las Flores</option>
-      <option>San Miguel</option>
-      <option>La Alameda</option>
+      {% for s in sucursales %}
+      <option>{{ s.nombre }}</option>
+      {% endfor %}
     </select>
     <select class="select-control" style="width: auto;">
       <option>Esta semana</option>

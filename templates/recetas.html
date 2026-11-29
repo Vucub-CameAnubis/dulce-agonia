@@ -9,8 +9,19 @@
     <h1 class="page-title">Catálogo de recetas</h1>
     <p class="page-subtitle">Estandariza ingredientes, rendimientos, costos y procesos de elaboración.</p>
   </div>
+  {% if session.get('rol') == 'Gerente de producción' %}
   <button class="btn btn-primary" onclick="abrirModalReceta()">+ Nueva receta</button>
+  {% else %}
+  <span class="pill pill-amber" style="font-size: 12px; padding: 8px 12px;">🔒 Creación reservada a Gerente de producción (RN08)</span>
+  {% endif %}
 </div>
+
+{% if session.get('rol') != 'Gerente de producción' %}
+<div style="background: var(--amber-soft); border: 1px solid var(--amber-active); color: var(--amber-text); padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
+  <span style="font-size: 16px;">🔒</span>
+  <span><strong>Regla de negocio RN08:</strong> Las recetas y especificaciones de los productos estrella solo pueden ser creadas o modificadas por el <strong>Gerente de producción</strong>. Tu sesión actual (<em>{{ session.get('user_role_label', session.get('rol', 'Sin rol')) }}</em>) está en modo de consulta protegida.</span>
+</div>
+{% endif %}
 
 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; gap: 12px; flex-wrap:wrap;">
   <div style="display:flex; gap: 12px; flex:1; max-width: 520px;">
@@ -69,9 +80,13 @@
           {% endif %}
         </td>
         <td style="text-align: right;">
+          {% if session.get('rol') == 'Gerente de producción' %}
           <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-radius: 6px;" onclick="abrirModalEditarReceta({{ r.id }})">
             ✏️ Editar
           </button>
+          {% else %}
+          <span style="font-size: 11px; color: var(--text-muted);">Solo lectura (RN08)</span>
+          {% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -253,8 +268,13 @@
 {% block scripts %}
 <script>
 const catalogoInsumos = {{ insumos|tojson }};
+const ES_GERENTE_PRODUCCION = {{ 'true' if session.get('rol') == 'Gerente de producción' else 'false' }};
 
 function abrirModalReceta() {
+  if (!ES_GERENTE_PRODUCCION) {
+    alert('Acceso restringido (RN08): Solo el Gerente de producción puede crear recetas.');
+    return;
+  }
   document.getElementById('modalReceta').style.display = 'grid';
 }
 
@@ -289,6 +309,10 @@ function filtrarRecetas() {
 }
 
 async function abrirModalEditarReceta(id) {
+  if (!ES_GERENTE_PRODUCCION) {
+    alert('Acceso restringido (RN08): Solo el Gerente de producción puede modificar recetas.');
+    return;
+  }
   try {
     const resp = await fetch(`/api/recetas/${id}`);
     if (!resp.ok) {

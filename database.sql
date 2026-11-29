@@ -19,11 +19,13 @@ CREATE TABLE IF NOT EXISTS productos (
 CREATE TABLE IF NOT EXISTS ventas (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     sucursal_id INTEGER NOT NULL,
+    empleado_id INTEGER,
     metodo_pago TEXT NOT NULL,
     total REAL NOT NULL,
     piezas_totales INTEGER NOT NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)
+    FOREIGN KEY (sucursal_id) REFERENCES sucursales(id),
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
 
 CREATE TABLE IF NOT EXISTS detalle_ventas (
@@ -89,12 +91,14 @@ CREATE TABLE IF NOT EXISTS ordenes_produccion (
 
 CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    empleado_id INTEGER,
     nombre TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
-    rol TEXT NOT NULL DEFAULT 'cajero',
+    rol TEXT NOT NULL DEFAULT 'Cajero',
     sucursal_id INTEGER,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id),
     FOREIGN KEY (sucursal_id) REFERENCES sucursales(id)
 );
 
@@ -116,31 +120,9 @@ CREATE TABLE IF NOT EXISTS asistencias (
     empleado_id INTEGER NOT NULL,
     fecha DATE NOT NULL DEFAULT (DATE('now', 'localtime')),
     hora_entrada TEXT,
+    hora_salida TEXT,
     estado TEXT NOT NULL DEFAULT 'Presente',
-    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
-);
-
-CREATE TABLE IF NOT EXISTS periodos_nomina (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    periodo TEXT NOT NULL,
-    fecha_procesado TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    total_salarios REAL NOT NULL,
-    total_horas_extra REAL NOT NULL,
-    total_neto REAL NOT NULL,
-    num_empleados INTEGER NOT NULL,
-    estado TEXT DEFAULT 'Procesada',
-    notas TEXT
-);
-
-CREATE TABLE IF NOT EXISTS detalle_nomina_empleados (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    periodo_id INTEGER NOT NULL,
-    empleado_id INTEGER NOT NULL,
-    salario_base REAL NOT NULL,
-    horas_extra REAL NOT NULL DEFAULT 0.0,
-    monto_horas_extra REAL NOT NULL DEFAULT 0.0,
-    total_pagar REAL NOT NULL,
-    FOREIGN KEY (periodo_id) REFERENCES periodos_nomina(id) ON DELETE CASCADE,
+    horas_extra REAL DEFAULT 0.0,
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
 
@@ -156,6 +138,21 @@ CREATE TABLE IF NOT EXISTS solicitudes_horas_extra (
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
 
+CREATE TABLE IF NOT EXISTS solicitudes_compra (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    insumo_id INTEGER NOT NULL,
+    sucursal_id INTEGER,
+    empleado_id INTEGER,
+    cantidad_solicitada REAL NOT NULL,
+    unidad_medida TEXT DEFAULT 'kg',
+    motivo TEXT DEFAULT 'Stock mínimo alcanzado (RN05)',
+    estado TEXT DEFAULT 'Pendiente',
+    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (insumo_id) REFERENCES insumos(id),
+    FOREIGN KEY (sucursal_id) REFERENCES sucursales(id),
+    FOREIGN KEY (empleado_id) REFERENCES empleados(id)
+);
+
 CREATE TABLE IF NOT EXISTS periodos_nomina (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     periodo TEXT NOT NULL,
@@ -179,5 +176,20 @@ CREATE TABLE IF NOT EXISTS detalle_nomina_empleados (
     FOREIGN KEY (periodo_id) REFERENCES periodos_nomina(id) ON DELETE CASCADE,
     FOREIGN KEY (empleado_id) REFERENCES empleados(id)
 );
+
+-- Vistas de compatibilidad directa con el Diagrama Entidad-Relación y Diccionario del documento oficial
+CREATE VIEW IF NOT EXISTS ASISTENCIA AS
+SELECT id AS id_asistencia, empleado_id AS id_empleado, fecha, hora_entrada, hora_salida, estado, horas_extra
+FROM asistencias;
+
+CREATE VIEW IF NOT EXISTS VENTA AS
+SELECT id AS id_venta, sucursal_id AS id_sucursal, empleado_id AS id_empleado, total, piezas_totales, metodo_pago, creado_en AS fecha_hora
+FROM ventas;
+
+CREATE VIEW IF NOT EXISTS SOLICITUD_COMPRA AS
+SELECT id AS id_solicitud, insumo_id AS id_insumo, sucursal_id AS id_sucursal,
+       empleado_id AS id_empleado, cantidad_solicitada, estado, creado_en AS fecha
+FROM solicitudes_compra;
+
 
 

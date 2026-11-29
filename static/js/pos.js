@@ -109,8 +109,12 @@ async function procesarVenta() {
     return;
   }
 
+  const empleadoElem = document.getElementById('selectEmpleadoPOS');
+  const id_empleado = empleadoElem && empleadoElem.value ? parseInt(empleadoElem.value) : null;
+
   const payload = {
     sucursal_id: parseInt(document.getElementById('sucursalPOS').value),
+    id_empleado: id_empleado,
     metodo_pago: metodo,
     items: carrito.map(i => ({ id: i.id, cantidad: i.cantidad })),
   };

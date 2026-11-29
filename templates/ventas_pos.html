@@ -10,12 +10,25 @@
     <h1 class="page-title">Punto de Venta (POS)</h1>
     <p class="page-subtitle">Registra ventas en mostrador, emite tickets y realiza el corte de caja por turno.</p>
   </div>
-  <div style="display:flex; gap: 10px;">
-    <select id="sucursalPOS" class="select-control" style="width: auto;">
-      {% for s in sucursales %}
-      <option value="{{ s.id }}" {% if s.id == sucursal_id %}selected{% endif %}>{{ s.nombre }}</option>
-      {% endfor %}
-    </select>
+  <div style="display:flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+    <div style="display:flex; align-items:center; gap: 6px;">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">SUCURSAL:</span>
+      <select id="sucursalPOS" class="select-control" style="width: auto;">
+        {% for s in sucursales %}
+        <option value="{{ s.id }}" {% if s.id == sucursal_id %}selected{% endif %}>{{ s.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; align-items:center; gap: 6px;">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">CAJERO (RN02):</span>
+      <select id="selectEmpleadoPOS" class="select-control" style="width: auto;" title="Empleado que despacha y cobra (RN02)">
+        {% for c in cajeros %}
+        <option value="{{ c.id }}" {% if session.get('empleado_id') == c.id %}selected{% endif %}>
+          👤 {{ c.nombre }} ({{ c.puesto }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
     <button type="button" onclick="abrirModalCorte()" class="btn btn-outline">🧾 Corte de caja</button>
   </div>
 </div>
@@ -152,6 +165,7 @@
         <th>FOLIO</th>
         <th>HORA</th>
         <th>SUCURSAL</th>
+        <th>CAJERO (RN02)</th>
         <th>MÉTODO DE PAGO</th>
         <th>PIEZAS</th>
         <th>TOTAL</th>
@@ -164,6 +178,7 @@
         <td><strong>#{{ "%04d"|format(v.id) }}</strong></td>
         <td>{{ v.hora }}</td>
         <td>{{ v.sucursal }}</td>
+        <td><span class="pill pill-gold" style="font-size: 11px;">👤 {{ v.cajero }}</span></td>
         <td>{{ v.metodo_pago }}</td>
         <td>{{ v.piezas }} pzas.</td>
         <td><strong>${{ "{:,.2f}".format(v.total) }}</strong></td>

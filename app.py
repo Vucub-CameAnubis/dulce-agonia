@@ -88,6 +88,39 @@ def inject_global_data():
     }
 
 
+def check_has_role(user_role, allowed_roles):
+    if not user_role:
+        return False
+    u = user_role.strip().lower()
+    allowed = [r.strip().lower() for r in allowed_roles]
+
+    # Propietario / Admin tiene acceso administrativo general
+    if u in ("propietario", "admin"):
+        return True
+
+    # Coincidencia directa
+    if u in allowed:
+        return True
+
+    # Mapeo de equivalencias para roles oficiales y legados
+    equivalencias = {
+        "gerente de producción": ["gerente de producción", "gerente de produccion", "panadero", "produccion"],
+        "encargado de sucursal": ["encargado de sucursal", "encargado", "cajero"],
+        "cajero": ["cajero", "encargado de sucursal"],
+        "administración/rh": ["administración/rh", "administracion/rh", "rh", "admin"],
+        "panadero": ["panadero", "gerente de producción", "gerente de produccion"],
+        "admin": ["admin", "propietario"],
+    }
+
+    for r in allowed:
+        if u in equivalencias.get(r, []):
+            return True
+        if r in equivalencias.get(u, []):
+            return True
+
+    return False
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -104,12 +137,13 @@ def role_required(*roles):
         def decorated_function(*args, **kwargs):
             if "user_id" not in session:
                 return redirect(url_for("login", next=request.path))
-            if session.get("user_role") not in roles:
-                flash("Tu rol no tiene acceso a este módulo.", "warning")
-                rol = session.get("user_role")
-                if rol == "panadero":
+            user_rol = session.get("rol") or session.get("user_role")
+            if not check_has_role(user_rol, roles):
+                flash(f"Tu rol ('{user_rol}') no tiene autorización para acceder a este módulo.", "warning")
+                rol_low = (user_rol or "").lower()
+                if "producci" in rol_low or "panader" in rol_low:
                     return redirect(url_for("produccion"))
-                elif rol == "cajero":
+                elif "cajer" in rol_low:
                     return redirect(url_for("ventas_pos"))
                 return redirect(url_for("resumen"))
             return f(*args, **kwargs)
@@ -125,20 +159,77 @@ def init_db():
     with open(sql_path, "r", encoding="utf-8") as f:
         conn.executescript(f.read())
 
-    # Datos semilla iniciales si la BD está vacía
-    if conn.execute("SELECT COUNT(*) FROM sucursales").fetchone()[0] == 0:
-        conn.executemany(
+    cur = conn.cursor()
+
+    # --- MIGRACIONES Y ACTUALIZACIÓN A ESQUEMA OFICIAL ---
+    # 1. Asegurar columnas faltantes en tablas existentes
+    cols_ventas = [c[1] for c in cur.execute("PRAGMA table_info(ventas)").fetchall()]
+    if "empleado_id" not in cols_ventas:
+        cur.execute("ALTER TABLE ventas ADD COLUMN empleado_id INTEGER REFERENCES empleados(id)")
+
+    cols_usuarios = [c[1] for c in cur.execute("PRAGMA table_info(usuarios)").fetchall()]
+    if "empleado_id" not in cols_usuarios:
+        cur.execute("ALTER TABLE usuarios ADD COLUMN empleado_id INTEGER REFERENCES empleados(id)")
+
+    cols_asistencias = [c[1] for c in cur.execute("PRAGMA table_info(asistencias)").fetchall()]
+    if "hora_salida" not in cols_asistencias:
+        cur.execute("ALTER TABLE asistencias ADD COLUMN hora_salida TEXT")
+    if "horas_extra" not in cols_asistencias:
+        cur.execute("ALTER TABLE asistencias ADD COLUMN horas_extra REAL DEFAULT 0.0")
+
+    # 2. Vistas oficiales para consultas según Diccionario y DER
+    cur.execute(
+        """
+        CREATE VIEW IF NOT EXISTS ASISTENCIA AS
+        SELECT id AS id_asistencia, empleado_id AS id_empleado, fecha, hora_entrada, hora_salida, estado, horas_extra
+        FROM asistencias
+        """
+    )
+    cur.execute(
+        """
+        CREATE VIEW IF NOT EXISTS VENTA AS
+        SELECT id AS id_venta, sucursal_id AS id_sucursal, empleado_id AS id_empleado, total, piezas_totales, metodo_pago, creado_en AS fecha_hora
+        FROM ventas
+        """
+    )
+    cur.execute(
+        """
+        CREATE VIEW IF NOT EXISTS SOLICITUD_COMPRA AS
+        SELECT id AS id_solicitud, insumo_id AS id_insumo, sucursal_id AS id_sucursal,
+               empleado_id AS id_empleado, cantidad_solicitada, estado, creado_en AS fecha
+        FROM solicitudes_compra
+        """
+    )
+
+    # 3. NOMBRES OFICIALES DE LAS 4 SUCURSALES (DOCUMENTO CASO 3_MIMIKYU)
+    # "Sucursal Centro-Oriente, Las Palmas, San Miguel y Villa Verde. Una quinta en una plaza comercial a 15 km"
+    cur.execute("UPDATE sucursales SET nombre = 'Centro-Oriente', direccion = 'Av. Principal #124, Zona Centro-Oriente' WHERE nombre IN ('Centro', 'Sucursal Centro') OR id = 1")
+    cur.execute("UPDATE sucursales SET nombre = 'Las Palmas', direccion = 'Calzada Oriente #1250, Col. Las Palmas' WHERE nombre IN ('Las Flores', 'Sucursal Las Flores') OR id = 2")
+    cur.execute("UPDATE sucursales SET nombre = 'San Miguel', direccion = 'Blvd. Oriente #207, San Miguel' WHERE nombre IN ('San Miguel', 'Sucursal San Miguel') OR id = 3")
+    cur.execute("UPDATE sucursales SET nombre = 'Villa Verde', direccion = 'Paseo del Lago #61, Villa Verde' WHERE nombre IN ('La Alameda', 'Sucursal La Alameda') OR id = 4")
+    cur.execute("UPDATE sucursales SET nombre = 'Plaza Comercial (Proyectada)', direccion = 'Plaza Comercial Oriente km 15' WHERE nombre IN ('Sucursal Santa Fe') OR id = 5")
+
+    # Sincronizar áreas de empleados a los nombres oficiales
+    cur.execute("UPDATE empleados SET area = 'Centro-Oriente' WHERE area IN ('Centro', 'Sucursal Centro')")
+    cur.execute("UPDATE empleados SET area = 'Las Palmas' WHERE area IN ('Las Flores', 'Sucursal Las Flores')")
+    cur.execute("UPDATE empleados SET area = 'Villa Verde' WHERE area IN ('La Alameda', 'Sucursal La Alameda')")
+
+    # Si la tabla sucursales está vacía, sembrar con los 4 nombres oficiales
+    if cur.execute("SELECT COUNT(*) FROM sucursales").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO sucursales (nombre, direccion, piezas_semana, ventas_semana, crecimiento, meta_porcentaje) VALUES (?, ?, ?, ?, ?, ?)",
             [
-                ("Centro", "Av. Principal 124", 3820, 28460, 14.2, 94),
-                ("Las Flores", "Calle Azucena 48", 3510, 26180, 11.8, 87),
-                ("San Miguel", "Blvd. Oriente 207", 3190, 23720, 9.4, 79),
-                ("La Alameda", "Paseo del Lago 61", 2950, 21940, 7.1, 73),
+                ("Centro-Oriente", "Av. Principal #124, Zona Centro-Oriente", 3820, 28460, 14.2, 94),
+                ("Las Palmas", "Calzada Oriente #1250, Col. Las Palmas", 3510, 26180, 11.8, 87),
+                ("San Miguel", "Blvd. Oriente #207, San Miguel", 3190, 23720, 9.4, 79),
+                ("Villa Verde", "Paseo del Lago #61, Villa Verde", 2950, 21940, 7.1, 73),
+                ("Plaza Comercial (Proyectada)", "Plaza Comercial Oriente km 15", 3200, 27500, 5.0, 85),
             ],
         )
 
-    if conn.execute("SELECT COUNT(*) FROM productos").fetchone()[0] == 0:
-        conn.executemany(
+    # 4. Semilla de Productos oficiales
+    if cur.execute("SELECT COUNT(*) FROM productos").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO productos (nombre, categoria, precio, stock) VALUES (?, ?, ?, ?)",
             [
                 ("Cuerno relleno de higo", "Pan dulce", 28.00, 45),
@@ -152,24 +243,15 @@ def init_db():
             ],
         )
 
-    if conn.execute("SELECT COUNT(*) FROM ventas").fetchone()[0] == 0:
-        conn.executemany(
-            "INSERT INTO ventas (sucursal_id, metodo_pago, total, piezas_totales) VALUES (?, ?, ?, ?)",
-            [
-                (1, "Efectivo", 184.00, 8),
-                (1, "Tarjeta", 312.00, 12),
-                (2, "Efectivo", 96.00, 5),
-            ],
-        )
-
-    if conn.execute("SELECT COUNT(*) FROM insumos").fetchone()[0] == 0:
-        conn.executemany(
+    # 5. Semilla de Insumos (Higo con stock mínimo para alerta al 33%)
+    if cur.execute("SELECT COUNT(*) FROM insumos").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO insumos (nombre, unidad_medida, stock_actual, stock_minimo, stock_maximo, costo_unitario) VALUES (?, ?, ?, ?, ?, ?)",
             [
                 ("Harina de trigo", "kg", 148.0, 30.0, 200.0, 14.50),
                 ("Mantequilla", "kg", 42.0, 15.0, 65.0, 95.00),
                 ("Chocolate", "kg", 18.0, 10.0, 35.0, 140.00),
-                ("Higo", "kg", 8.0, 5.0, 24.0, 110.00),
+                ("Higo", "kg", 8.0, 5.0, 24.0, 110.00), # 8.0 / 24.0 = 33.3% crítico
                 ("Levadura", "kg", 11.0, 4.0, 14.0, 45.00),
                 ("Azúcar estándar", "kg", 65.0, 20.0, 100.0, 22.00),
                 ("Huevo", "kg", 35.0, 15.0, 50.0, 38.00),
@@ -177,93 +259,57 @@ def init_db():
             ],
         )
 
-    if conn.execute("SELECT COUNT(*) FROM recetas").fetchone()[0] == 0:
-        conn.executemany(
-            "INSERT INTO recetas (producto_id, nombre, categoria, rendimiento_piezas, costo_lote, estado) VALUES (?, ?, ?, ?, ?, ?)",
-            [
-                (1, "Cuerno relleno de higo", "Producto estrella", 24, 78.40, "Activa"),
-                (2, "Cuerno de chocolate", "Producto estrella", 24, 84.10, "Activa"),
-                (3, "Concha tradicional", "Pan dulce", 30, 42.50, "Activa"),
-                (4, "Bolillo artesanal", "Pan blanco", 40, 26.80, "Activa"),
-                (6, "Pastel tres leches", "Repostería", 12, 142.00, "Borrador"),
-            ],
-        )
-
-    if conn.execute("SELECT COUNT(*) FROM receta_ingredientes").fetchone()[0] == 0:
-        conn.executemany(
-            "INSERT INTO receta_ingredientes (receta_id, insumo_id, cantidad) VALUES (?, ?, ?)",
-            [
-                # Cuerno de higo (receta 1)
-                (1, 1, 1.5),   # 1.5 kg harina
-                (1, 2, 0.4),   # 0.4 kg mantequilla
-                (1, 4, 0.3),   # 0.3 kg higo
-                (1, 5, 0.05),  # 0.05 kg levadura
-                # Cuerno de chocolate (receta 2)
-                (2, 1, 1.5),
-                (2, 2, 0.4),
-                (2, 3, 0.35),  # 0.35 kg chocolate
-                (2, 5, 0.05),
-                # Concha tradicional (receta 3)
-                (3, 1, 1.8),
-                (3, 2, 0.3),
-                (3, 6, 0.4),   # 0.4 kg azúcar
-                (3, 5, 0.06),
-                # Bolillo artesanal (receta 4)
-                (4, 1, 2.2),
-                (4, 5, 0.08),
-                # Pastel tres leches (receta 5)
-                (5, 1, 0.8),
-                (5, 6, 0.6),
-                (5, 7, 0.8),   # 0.8 kg huevo
-                (5, 8, 1.2),   # 1.2 lt leche
-            ],
-        )
-
-    if conn.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0:
-        conn.executemany(
-            "INSERT INTO usuarios (nombre, email, password_hash, rol, sucursal_id) VALUES (?, ?, ?, ?, ?)",
-            [
-                (
-                    "Ana Martínez",
-                    "ana@dulceagonia.mx",
-                    generate_password_hash("Admin123!"),
-                    "admin",
-                    1,
-                ),
-                (
-                    "Carlos Gómez",
-                    "carlos@dulceagonia.mx",
-                    generate_password_hash("Caja123!"),
-                    "cajero",
-                    1,
-                ),
-                (
-                    "Elena Cruz",
-                    "elena@dulceagonia.mx",
-                    generate_password_hash("Pan123!"),
-                    "panadero",
-                    1,
-                ),
-            ],
-        )
-
-    if conn.execute("SELECT COUNT(*) FROM empleados").fetchone()[0] == 0:
-        conn.executemany(
+    # 6. Semilla de Empleados con sucursales oficiales
+    if cur.execute("SELECT COUNT(*) FROM empleados").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO empleados (nombre, puesto, area, sucursal_id, salario_quincenal, tarifa_hora_extra, estado) VALUES (?, ?, ?, ?, ?, ?, ?)",
             [
-                ("Lucía Torres", "Encargada", "Centro", 1, 7800.0, 130.0, "Activo"),
-                ("Mario Reyes", "Vendedor", "Las Flores", 2, 5600.0, 110.0, "Activo"),
+                ("Lucía Torres", "Encargada", "Centro-Oriente", 1, 7800.0, 130.0, "Activo"),
+                ("Mario Reyes", "Cajero / Vendedor", "Las Palmas", 2, 5600.0, 110.0, "Activo"),
                 ("Elena Cruz", "Panadera", "Producción", None, 8400.0, 130.0, "Activo"),
                 ("Jorge Lara", "Repostero", "Producción", None, 8200.0, 130.0, "Activo"),
                 ("Rosa Méndez", "Cajera", "San Miguel", 3, 5800.0, 110.0, "Activo"),
                 ("Javier Soto", "Chofer / Repartidor", "Distribución", None, 6200.0, 120.0, "Activo"),
-                ("Marta León", "Vendedora", "Las Flores", 2, 5600.0, 110.0, "Activo"),
+                ("Marta León", "Vendedora", "Las Palmas", 2, 5600.0, 110.0, "Activo"),
                 ("Raúl Díaz", "Hornero", "Producción", None, 7900.0, 130.0, "Activo"),
+                ("Pedro Morales", "Despachador", "Villa Verde", 4, 5500.0, 110.0, "Activo"),
+                ("Carlos Gómez", "Cajero", "Centro-Oriente", 1, 5600.0, 110.0, "Activo"),
             ],
         )
 
-    if conn.execute("SELECT COUNT(*) FROM asistencias").fetchone()[0] == 0:
-        conn.executemany(
+    # 7. Semilla de Usuarios con los roles oficiales del documento
+    # - Propietario / Dueña
+    # - Gerente de producción
+    # - Encargado de sucursal
+    # - Cajero
+    # - Administración/RH
+    cuentas_oficiales = [
+        ("Ana Martínez", "ana@dulceagonia.mx", generate_password_hash("Admin123!"), "Propietario", 1, None),
+        ("Elena Cruz", "elena@dulceagonia.mx", generate_password_hash("Pan123!"), "Gerente de producción", None, 3),
+        ("Lucía Torres", "lucia@dulceagonia.mx", generate_password_hash("Caja123!"), "Encargado de sucursal", 1, 1),
+        ("Carlos Gómez", "carlos@dulceagonia.mx", generate_password_hash("Caja123!"), "Cajero", 1, 10),
+        ("Administración y RH", "rh@dulceagonia.mx", generate_password_hash("Rh123!"), "Administración/RH", None, None),
+    ]
+
+    for nombre, email, pwhash, rol, sucursal_id, emp_id in cuentas_oficiales:
+        existe = cur.execute("SELECT id FROM usuarios WHERE LOWER(email) = ?", (email.lower(),)).fetchone()
+        if existe:
+            cur.execute(
+                "UPDATE usuarios SET nombre = ?, password_hash = ?, rol = ?, sucursal_id = ?, empleado_id = ? WHERE id = ?",
+                (nombre, pwhash, rol, sucursal_id, emp_id, existe["id"]),
+            )
+        else:
+            cur.execute(
+                "INSERT INTO usuarios (nombre, email, password_hash, rol, sucursal_id, empleado_id) VALUES (?, ?, ?, ?, ?, ?)",
+                (nombre, email, pwhash, rol, sucursal_id, emp_id),
+            )
+
+    # 8. Asignar empleado_id a ventas existentes que tengan NULL
+    cur.execute("UPDATE ventas SET empleado_id = 1 WHERE empleado_id IS NULL")
+
+    # 9. Semilla de asistencias si está vacía
+    if cur.execute("SELECT COUNT(*) FROM asistencias").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO asistencias (empleado_id, hora_entrada, estado) VALUES (?, ?, ?)",
             [
                 (1, "08:01", "Presente"),
@@ -277,16 +323,18 @@ def init_db():
             ],
         )
 
-    if conn.execute("SELECT COUNT(*) FROM solicitudes_horas_extra").fetchone()[0] == 0:
-        conn.executemany(
+    # 10. Semilla de solicitudes de horas extra si está vacía
+    if cur.execute("SELECT COUNT(*) FROM solicitudes_horas_extra").fetchone()[0] == 0:
+        cur.executemany(
             "INSERT INTO solicitudes_horas_extra (empleado_id, horas, monto, motivo, estado) VALUES (?, ?, ?, ?, ?)",
             [
                 (3, 4.0, 520.0, "Horneado especial de roscas y piezas gourmet", "Pendiente"),
-                (6, 3.5, 420.0, "Ruta adicional a sucursal Las Flores", "Pendiente"),
+                (6, 3.5, 420.0, "Ruta adicional a sucursal Las Palmas", "Pendiente"),
                 (7, 3.0, 360.0, "Cierre de inventario y mostrador en fin de semana", "Pendiente"),
                 (8, 2.0, 260.0, "Mantenimiento preventivo y limpieza de hornos", "Pendiente"),
             ],
         )
+
     conn.commit()
     conn.close()
 
@@ -345,31 +393,39 @@ def login():
             401,
         )
 
-    # Iniciar sesión
+    # Iniciar sesión con datos y rol oficial
     session["user_id"] = user["id"]
     session["user_name"] = user["nombre"]
     session["user_email"] = user["email"]
-    session["user_role"] = user["rol"]
+    session["rol"] = user["rol"]              # Variable oficial solicitada
+    session["user_role"] = user["rol"]         # Compatibilidad
     session["sucursal_id"] = user["sucursal_id"] or 1
+    session["empleado_id"] = user["empleado_id"] if ("empleado_id" in user.keys() and user["empleado_id"]) else None
 
     partes = user["nombre"].split()
     initials = (partes[0][0] + (partes[1][0] if len(partes) > 1 else "")).upper()
     session["user_initials"] = initials
 
     role_labels = {
-        "admin": "Propietaria / Gerente",
+        "Propietario": "Propietario / Director General",
+        "Gerente de producción": "Gerente de Producción",
+        "Encargado de sucursal": "Encargado(a) de Sucursal",
+        "Cajero": "Cajero(a) Mostrador",
+        "Administración/RH": "Administración y RH",
+        "admin": "Propietario / Director General",
+        "panadero": "Gerente de Producción",
         "cajero": "Cajero(a) Mostrador",
-        "panadero": "Producción / Panadería",
     }
-    session["user_role_label"] = role_labels.get(user["rol"], "Colaborador")
+    session["user_role_label"] = role_labels.get(user["rol"], user["rol"])
 
     next_url = request.args.get("next")
     if next_url and next_url.startswith("/"):
         return redirect(next_url)
 
-    if user["rol"] == "panadero":
+    rol = user["rol"]
+    if rol in ("Gerente de producción", "panadero"):
         return redirect(url_for("produccion"))
-    elif user["rol"] == "cajero":
+    elif rol in ("Cajero", "cajero"):
         return redirect(url_for("ventas_pos"))
 
     return redirect(url_for("resumen"))
@@ -383,7 +439,7 @@ def logout():
 
 @app.route("/resumen")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Gerente de producción", "Encargado de sucursal", "Administración/RH", "admin")
 def resumen():
     conn = get_db()
     sucursales = get_sucursales_list(conn)
@@ -398,13 +454,18 @@ def resumen():
 
 @app.route("/ventas")
 @login_required
-@role_required("admin", "cajero")
+@role_required("Propietario", "Encargado de sucursal", "Cajero", "admin", "cajero")
 def ventas_pos():
     sucursal_id = request.args.get("sucursal_id", 1, type=int)
     conn = get_db()
 
-    # Catálogo de sucursales
+    # Catálogo de sucursales oficiales
     sucursales = conn.execute("SELECT id, nombre FROM sucursales ORDER BY id").fetchall()
+
+    # Empleados activos para selector de cajero en POS
+    cajeros = conn.execute(
+        "SELECT id, nombre, puesto, area FROM empleados WHERE estado = 'Activo' ORDER BY nombre"
+    ).fetchall()
 
     # Productos disponibles
     productos = conn.execute("SELECT * FROM productos ORDER BY categoria, nombre").fetchall()
@@ -427,14 +488,17 @@ def ventas_pos():
     ventas_rows = conn.execute(
         """
         SELECT v.id, strftime('%H:%M', datetime(v.creado_en, 'localtime')) AS hora, s.nombre AS sucursal,
-               v.metodo_pago, v.piezas_totales AS piezas, v.total
+               v.metodo_pago, v.piezas_totales AS piezas, v.total,
+               COALESCE(e.nombre, 'Cajero general') AS cajero
         FROM ventas v
         JOIN sucursales s ON s.id = v.sucursal_id
+        LEFT JOIN empleados e ON e.id = v.empleado_id
         WHERE v.sucursal_id = ?
         ORDER BY v.id DESC LIMIT 15
         """,
         (sucursal_id,),
     ).fetchall()
+
 
     efectivo = conn.execute(
         f"SELECT COALESCE(SUM(total), 0) FROM ventas v WHERE {condicion_turno} AND v.metodo_pago = 'Efectivo'",
@@ -467,6 +531,7 @@ def ventas_pos():
         "ventas_pos.html",
         sucursales=sucursales,
         sucursal_id=sucursal_id,
+        cajeros=cajeros,
         productos=productos,
         ventas_recientes=ventas_rows,
         turno=turno,
@@ -475,7 +540,7 @@ def ventas_pos():
 
 @app.route("/api/ventas", methods=["POST"])
 @login_required
-@role_required("admin", "cajero")
+@role_required("Propietario", "Encargado de sucursal", "Cajero", "admin", "cajero")
 def api_registrar_venta():
     data = request.get_json()
     if not data:
@@ -487,6 +552,13 @@ def api_registrar_venta():
 
     sucursal_id = data.get("sucursal_id")
     metodo_pago = data.get("metodo_pago", "Efectivo")
+    # Regla RN02: Registrar el empleado que realizó la venta
+    id_empleado = data.get("id_empleado") or data.get("empleado_id") or session.get("empleado_id")
+    if id_empleado:
+        try:
+            id_empleado = int(id_empleado)
+        except (ValueError, TypeError):
+            id_empleado = None
 
     if not sucursal_id:
         return jsonify({"error": "Sucursal no especificada"}), 400
@@ -542,10 +614,10 @@ def api_registrar_venta():
                 "cantidad": cant,
             })
 
-        # Insertar registro de venta
+        # Insertar registro de venta con id_empleado (RN02)
         cur.execute(
-            "INSERT INTO ventas (sucursal_id, metodo_pago, total, piezas_totales) VALUES (?, ?, ?, ?)",
-            (sucursal_id, metodo_pago, round(total_calculado, 2), piezas_totales),
+            "INSERT INTO ventas (sucursal_id, empleado_id, metodo_pago, total, piezas_totales) VALUES (?, ?, ?, ?, ?)",
+            (sucursal_id, id_empleado, metodo_pago, round(total_calculado, 2), piezas_totales),
         )
         venta_id = cur.lastrowid
 
@@ -640,7 +712,7 @@ def api_corte_caja():
 
 @app.route("/sucursales")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Encargado de sucursal", "Administración/RH", "admin")
 def sucursales():
     conn = get_db()
     data = get_sucursales_list(conn)
@@ -650,7 +722,7 @@ def sucursales():
 
 @app.route("/api/sucursales", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "admin")
 def api_crear_sucursal():
     data = request.get_json()
     if not data or not data.get("nombre") or not data.get("direccion"):
@@ -678,7 +750,7 @@ def api_crear_sucursal():
 
 @app.route("/reportes")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "Encargado de sucursal", "admin")
 def reportes():
     conn = get_db()
     sucursales = get_sucursales_list(conn)
@@ -752,7 +824,7 @@ def reportes():
 
 @app.route("/api/reportes/exportar")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "Encargado de sucursal", "admin")
 def api_exportar_reporte():
     conn = get_db()
     output = io.StringIO()
@@ -854,8 +926,14 @@ def recetas():
 
 @app.route("/api/recetas", methods=["POST"])
 @login_required
-@role_required("admin", "panadero")
 def api_crear_receta():
+    # Regla RN08: Solo el Gerente de producción puede crear o modificar recetas
+    rol = session.get("rol") or session.get("user_role")
+    if rol != "Gerente de producción":
+        return jsonify({
+            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas y especificaciones solo pueden ser creadas o modificadas por el Gerente de producción."
+        }), 403
+
     data = request.get_json()
     if not data or not data.get("nombre") or not data.get("categoria"):
         return jsonify({"error": "Nombre y categoría son requeridos"}), 400
@@ -893,12 +971,11 @@ def api_crear_receta():
     conn.commit()
     conn.close()
 
-    return jsonify({"ok": True, "receta_id": receta_id})
+    return jsonify({"ok": True, "receta_id": receta_id}), 201
 
 
 @app.route("/api/recetas/<int:id>", methods=["GET"])
 @login_required
-@role_required("admin", "panadero")
 def api_obtener_receta(id):
     conn = get_db()
     receta = conn.execute(
@@ -953,8 +1030,14 @@ def api_obtener_receta(id):
 
 @app.route("/api/recetas/<int:id>", methods=["PUT", "POST"])
 @login_required
-@role_required("admin", "panadero")
 def api_actualizar_receta(id):
+    # Regla RN08: Solo el Gerente de producción puede crear o modificar recetas
+    rol = session.get("rol") or session.get("user_role")
+    if rol != "Gerente de producción":
+        return jsonify({
+            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas y especificaciones solo pueden ser modificadas por el Gerente de producción."
+        }), 403
+
     data = request.get_json()
     if not data or not data.get("nombre") or not data.get("categoria"):
         return jsonify({"error": "Nombre y categoría son requeridos"}), 400
@@ -1006,8 +1089,13 @@ def api_actualizar_receta(id):
 
 @app.route("/api/recetas/<int:id>", methods=["DELETE"])
 @login_required
-@role_required("admin")
 def api_eliminar_receta(id):
+    rol = session.get("rol") or session.get("user_role")
+    if rol != "Gerente de producción":
+        return jsonify({
+            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas solo pueden ser eliminadas por el Gerente de producción."
+        }), 403
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute("DELETE FROM receta_ingredientes WHERE receta_id = ?", (id,))
@@ -1019,20 +1107,22 @@ def api_eliminar_receta(id):
 
 @app.route("/produccion")
 @login_required
-@role_required("admin", "panadero")
+@role_required("Propietario", "Gerente de producción", "Encargado de sucursal", "admin", "panadero")
 def produccion():
     conn = get_db()
     rows_insumos = conn.execute("SELECT * FROM insumos ORDER BY (stock_actual / stock_maximo) ASC").fetchall()
 
     insumos = []
     insumos_criticos = 0
+    alerta_higo = None
+
     for r in rows_insumos:
         maximo = r["stock_maximo"] if r["stock_maximo"] > 0 else 100
         porcentaje = round((r["stock_actual"] / maximo) * 100)
-        es_critico = r["stock_actual"] <= r["stock_minimo"]
+        es_critico = r["stock_actual"] <= r["stock_minimo"] or porcentaje <= 35
         if es_critico:
             insumos_criticos += 1
-        insumos.append({
+        item = {
             "id": r["id"],
             "nombre": r["nombre"],
             "unidad": r["unidad_medida"],
@@ -1042,7 +1132,11 @@ def produccion():
             "porcentaje": min(100, max(0, porcentaje)),
             "es_critico": es_critico,
             "costo_unitario": r["costo_unitario"],
-        })
+            "sugerido_compra": round(max(0, maximo - r["stock_actual"]), 1),
+        }
+        insumos.append(item)
+        if "higo" in r["nombre"].lower() and item["es_critico"]:
+            alerta_higo = item
 
     # Recetas activas que se pueden mandar a producir
     recetas_activas = conn.execute(
@@ -1058,6 +1152,20 @@ def produccion():
         FROM ordenes_produccion op
         JOIN recetas r ON r.id = op.receta_id
         ORDER BY op.id DESC LIMIT 10
+        """
+    ).fetchall()
+
+    # Solicitudes de compra de insumos (RN05)
+    solicitudes_compra_rows = conn.execute(
+        """
+        SELECT sc.id, sc.cantidad_solicitada, sc.unidad_medida, sc.motivo, sc.estado,
+               strftime('%d/%m %H:%M', datetime(sc.creado_en, 'localtime')) AS fecha,
+               i.nombre AS insumo_nombre,
+               COALESCE(s.nombre, 'Planta') AS sucursal_nombre
+        FROM solicitudes_compra sc
+        JOIN insumos i ON i.id = sc.insumo_id
+        LEFT JOIN sucursales s ON s.id = sc.sucursal_id
+        ORDER BY sc.id DESC LIMIT 10
         """
     ).fetchall()
 
@@ -1079,8 +1187,105 @@ def produccion():
         insumos=insumos,
         recetas=recetas_activas,
         ordenes=ordenes_rows,
+        solicitudes_compra=solicitudes_compra_rows,
+        alerta_higo=alerta_higo,
         kpis=kpis,
     )
+
+
+@app.route("/api/solicitudes-compra", methods=["GET", "POST"])
+@login_required
+def api_solicitudes_compra():
+    conn = get_db()
+    if request.method == "GET":
+        rows = conn.execute(
+            """
+            SELECT sc.id, sc.insumo_id, sc.cantidad_solicitada, sc.unidad_medida, sc.motivo, sc.estado,
+                   strftime('%d/%m/%Y %H:%M', datetime(sc.creado_en, 'localtime')) AS fecha,
+                   i.nombre AS insumo_nombre, i.stock_actual, i.stock_minimo, i.stock_maximo,
+                   COALESCE(s.nombre, 'Planta') AS sucursal_nombre,
+                   COALESCE(e.nombre, 'Encargado') AS solicitante
+            FROM solicitudes_compra sc
+            JOIN insumos i ON i.id = sc.insumo_id
+            LEFT JOIN sucursales s ON s.id = sc.sucursal_id
+            LEFT JOIN empleados e ON e.id = sc.empleado_id
+            ORDER BY sc.id DESC
+            """
+        ).fetchall()
+        conn.close()
+        return jsonify([dict(r) for r in rows])
+
+    data = request.get_json() or {}
+    insumo_id = data.get("insumo_id")
+    cantidad = data.get("cantidad_solicitada") or data.get("cantidad")
+
+    if not insumo_id or not cantidad:
+        conn.close()
+        return jsonify({"error": "Insumo y cantidad son requeridos"}), 400
+
+    try:
+        insumo_id = int(insumo_id)
+        cantidad = float(cantidad)
+        if cantidad <= 0:
+            conn.close()
+            return jsonify({"error": "La cantidad debe ser mayor a 0"}), 400
+    except (ValueError, TypeError):
+        conn.close()
+        return jsonify({"error": "Formato de datos no válido"}), 400
+
+    cur = conn.cursor()
+    insumo = cur.execute("SELECT id, nombre, unidad_medida, stock_actual, stock_minimo FROM insumos WHERE id = ?", (insumo_id,)).fetchone()
+    if not insumo:
+        conn.close()
+        return jsonify({"error": "Insumo no encontrado"}), 404
+
+    motivo = data.get("motivo") or f"Alerta de stock crítico (existencia actual: {insumo['stock_actual']} {insumo['unidad_medida']}) según regla RN05"
+    sucursal_id = data.get("sucursal_id") or session.get("sucursal_id") or 1
+    empleado_id = data.get("empleado_id") or session.get("empleado_id")
+
+    cur.execute(
+        """
+        INSERT INTO solicitudes_compra (insumo_id, sucursal_id, empleado_id, cantidad_solicitada, unidad_medida, motivo, estado)
+        VALUES (?, ?, ?, ?, ?, ?, 'Pendiente')
+        """,
+        (insumo_id, sucursal_id, empleado_id, cantidad, insumo["unidad_medida"], motivo),
+    )
+    solicitud_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "solicitud_id": solicitud_id,
+        "mensaje": f"Orden de compra #{solicitud_id} generada con éxito para {cantidad} {insumo['unidad_medida']} de {insumo['nombre']}."
+    })
+
+
+@app.route("/api/solicitudes-compra/<int:id>/recibir", methods=["POST"])
+@login_required
+def api_recibir_solicitud_compra(id):
+    conn = get_db()
+    cur = conn.cursor()
+    sol = cur.execute("SELECT * FROM solicitudes_compra WHERE id = ?", (id,)).fetchone()
+    if not sol:
+        conn.close()
+        return jsonify({"error": "Solicitud no encontrada"}), 404
+
+    if sol["estado"] == "Entregada":
+        conn.close()
+        return jsonify({"error": "Esta orden ya fue entregada y sumada al inventario."}), 400
+
+    # Incrementar existencias en almacén
+    cur.execute(
+        "UPDATE insumos SET stock_actual = stock_actual + ? WHERE id = ?",
+        (sol["cantidad_solicitada"], sol["insumo_id"]),
+    )
+    cur.execute("UPDATE solicitudes_compra SET estado = 'Entregada' WHERE id = ?", (id,))
+    conn.commit()
+    conn.close()
+
+    return jsonify({"ok": True, "mensaje": "Insumos entregados y stock actualizado correctamente (Gerente de producción)."})
+
 
 
 @app.route("/api/produccion", methods=["POST"])
@@ -1209,7 +1414,7 @@ def api_reabastecer_insumo():
 
 @app.route("/personal")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "Encargado de sucursal", "admin")
 def personal():
     conn = get_db()
     rows = conn.execute(
@@ -1277,7 +1482,7 @@ def personal():
 
 @app.route("/api/personal/empleados", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def api_agregar_empleado():
     data = request.get_json()
     if not data or not data.get("nombre") or not data.get("puesto") or not data.get("area"):
@@ -1309,9 +1514,123 @@ def api_agregar_empleado():
     return jsonify({"ok": True, "empleado_id": empleado_id, "nombre": nombre})
 
 
+@app.route("/api/asistencia", methods=["GET", "POST"])
+@login_required
+def api_asistencia():
+    conn = get_db()
+    cur = conn.cursor()
+
+    if request.method == "GET":
+        id_empleado = request.args.get("id_empleado") or request.args.get("empleado_id")
+        if id_empleado:
+            try:
+                emp_id = int(id_empleado)
+            except (ValueError, TypeError):
+                conn.close()
+                return jsonify({"ok": False, "error": "id_empleado no válido"}), 400
+
+            registro = cur.execute(
+                "SELECT * FROM ASISTENCIA WHERE id_empleado = ? AND (fecha = DATE('now') OR fecha = DATE('now', 'localtime'))",
+                (emp_id,),
+            ).fetchone()
+            conn.close()
+            if registro:
+                return jsonify({"ok": True, "registrado": True, "asistencia": dict(registro)})
+            return jsonify({"ok": True, "registrado": False, "asistencia": None})
+        else:
+            registros = cur.execute(
+                """
+                SELECT a.*, e.nombre, e.puesto, e.area
+                FROM ASISTENCIA a
+                JOIN empleados e ON a.id_empleado = e.id
+                WHERE a.fecha = DATE('now') OR a.fecha = DATE('now', 'localtime')
+                ORDER BY a.id_asistencia DESC
+                """
+            ).fetchall()
+            conn.close()
+            return jsonify({"ok": True, "asistencias": [dict(r) for r in registros]})
+
+    # POST: Registrar asistencia con verificación estricta RN07
+    data = request.get_json(silent=True) or request.form.to_dict()
+    if not data:
+        conn.close()
+        return jsonify({"ok": False, "error": "Petición vacía"}), 400
+
+    id_empleado = data.get("id_empleado") or data.get("empleado_id")
+    if not id_empleado:
+        conn.close()
+        return jsonify({"ok": False, "error": "El campo id_empleado es obligatorio"}), 400
+
+    try:
+        id_empleado = int(id_empleado)
+    except (ValueError, TypeError):
+        conn.close()
+        return jsonify({"ok": False, "error": "id_empleado inválido"}), 400
+
+    # REGLA RN07: Un empleado solo puede registrar una entrada y una salida por turno (por día).
+    # Consulta oficial exacta requerida:
+    existente = cur.execute(
+        "SELECT * FROM ASISTENCIA WHERE id_empleado = ? AND fecha = DATE('now')",
+        (id_empleado,),
+    ).fetchone()
+    if not existente:
+        existente = cur.execute(
+            "SELECT * FROM ASISTENCIA WHERE id_empleado = ? AND fecha = DATE('now', 'localtime')",
+            (id_empleado,),
+        ).fetchone()
+
+    tipo = str(data.get("tipo", "entrada")).lower()
+    hora_actual = datetime.now().strftime("%H:%M")
+    hora = data.get("hora", hora_actual)
+    estado = data.get("estado", "Presente")
+
+    if existente:
+        if tipo in ("salida", "checkout") or data.get("hora_salida"):
+            hora_salida = data.get("hora_salida", hora)
+            cur.execute(
+                "UPDATE asistencias SET hora_salida = ? WHERE id = ?",
+                (hora_salida, existente["id_asistencia"]),
+            )
+            conn.commit()
+            conn.close()
+            return jsonify({
+                "ok": True,
+                "mensaje": "Hora de salida registrada correctamente.",
+                "id_asistencia": existente["id_asistencia"],
+                "hora_salida": hora_salida,
+            })
+        else:
+            conn.close()
+            return jsonify({
+                "ok": False,
+                "error": "RN07: El empleado ya cuenta con asistencia registrada el día de hoy.",
+                "existente": dict(existente),
+            }), 400
+
+    cur.execute(
+        """
+        INSERT INTO asistencias (empleado_id, fecha, hora_entrada, estado, horas_extra)
+        VALUES (?, DATE('now'), ?, ?, ?)
+        """,
+        (id_empleado, hora, estado, float(data.get("horas_extra", 0.0))),
+    )
+    nuevo_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+
+    return jsonify({
+        "ok": True,
+        "mensaje": "Asistencia registrada exitosamente.",
+        "id_asistencia": nuevo_id,
+        "id_empleado": id_empleado,
+        "hora_entrada": hora,
+        "estado": estado,
+    }), 201
+
+
 @app.route("/api/personal/asistencias", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "Encargado de sucursal", "admin")
 def api_actualizar_asistencia():
     data = request.get_json()
     if not data or "empleado_id" not in data or "estado" not in data:
@@ -1346,7 +1665,7 @@ def api_actualizar_asistencia():
 
 @app.route("/nomina")
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def nomina():
     conn = get_db()
 
@@ -1525,7 +1844,7 @@ def nomina():
 
 @app.route("/api/nomina/procesar", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def api_procesar_nomina():
     data = request.get_json() or {}
     periodo = data.get("periodo", "Quincena Actual").strip()
@@ -1604,7 +1923,7 @@ def api_procesar_nomina():
 
 @app.route("/api/nomina/periodos/<int:id>", methods=["GET"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def api_detalle_periodo_nomina(id):
     conn = get_db()
     periodo = conn.execute("SELECT * FROM periodos_nomina WHERE id = ?", (id,)).fetchone()
@@ -1655,7 +1974,7 @@ def api_detalle_periodo_nomina(id):
 
 @app.route("/api/nomina/solicitudes/<int:id>/aprobar", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def api_aprobar_horas_extra(id):
     conn = get_db()
     cur = conn.cursor()
@@ -1667,7 +1986,7 @@ def api_aprobar_horas_extra(id):
 
 @app.route("/api/nomina/solicitudes/<int:id>/rechazar", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "admin")
 def api_rechazar_horas_extra(id):
     conn = get_db()
     cur = conn.cursor()
@@ -1679,7 +1998,7 @@ def api_rechazar_horas_extra(id):
 
 @app.route("/api/nomina/solicitudes", methods=["POST"])
 @login_required
-@role_required("admin")
+@role_required("Propietario", "Administración/RH", "Encargado de sucursal", "admin")
 def api_crear_solicitud_horas_extra():
     data = request.get_json()
     if not data or "empleado_id" not in data or "horas" not in data:

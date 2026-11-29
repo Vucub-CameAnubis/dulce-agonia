@@ -21,7 +21,7 @@
 
         <div class="nav-group-label">OPERACIÓN Y GERENCIA</div>
         <ul class="nav-list">
-          {% if session.get('user_role') in ['admin'] %}
+          {% if session.get('rol') in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
           <li>
             <a href="{{ url_for('resumen') }}" class="nav-link {% if active_page == 'resumen' %}active{% endif %}">
               <span class="nav-link-left">⊞ Resumen</span>
@@ -29,7 +29,7 @@
           </li>
           {% endif %}
 
-          {% if session.get('user_role') in ['admin', 'cajero'] %}
+          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Cajero'] or session.get('user_role') in ['admin', 'cajero', 'propietario'] %}
           <li>
             <a href="{{ url_for('ventas_pos') }}" class="nav-link {% if active_page == 'ventas' %}active{% endif %}">
               <span class="nav-link-left">🛒 Punto de Venta</span>
@@ -37,7 +37,7 @@
           </li>
           {% endif %}
 
-          {% if session.get('user_role') in ['admin'] %}
+          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
           <li>
             <a href="{{ url_for('sucursales') }}" class="nav-link {% if active_page == 'sucursales' %}active{% endif %}">
               <span class="nav-link-left">🏪 Sucursales</span>
@@ -50,12 +50,15 @@
           </li>
           {% endif %}
 
-          {% if session.get('user_role') in ['admin', 'panadero'] %}
+          {% if session.get('rol') in ['Propietario', 'Gerente de producción'] or session.get('user_role') in ['admin', 'panadero', 'propietario'] %}
           <li>
             <a href="{{ url_for('recetas') }}" class="nav-link {% if active_page == 'recetas' %}active{% endif %}">
               <span class="nav-link-left">🥐 Recetas</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('rol') in ['Propietario', 'Gerente de producción', 'Encargado de sucursal'] or session.get('user_role') in ['admin', 'panadero', 'propietario'] %}
           <li>
             <a href="{{ url_for('produccion') }}" class="nav-link {% if active_page == 'produccion' %}active{% endif %}">
               <span class="nav-link-left">📦 Producción</span>
@@ -63,12 +66,15 @@
           </li>
           {% endif %}
 
-          {% if session.get('user_role') in ['admin'] %}
+          {% if session.get('rol') in ['Propietario', 'Administración/RH', 'Encargado de sucursal'] or session.get('user_role') in ['admin', 'propietario'] %}
           <li>
             <a href="{{ url_for('personal') }}" class="nav-link {% if active_page == 'personal' %}active{% endif %}">
               <span class="nav-link-left">👥 Personal</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if session.get('rol') in ['Propietario', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
           <li>
             <a href="{{ url_for('nomina') }}" class="nav-link {% if active_page == 'nomina' %}active{% endif %}">
               <span class="nav-link-left">🕒 Nómina</span>
@@ -121,7 +127,7 @@
         </div>
         <div class="topbar-actions" style="display:flex; align-items:center; gap:12px;">
           <span style="font-size: 12px; color: var(--text-muted);">
-            Rol: <strong>{{ session.get('user_role', 'Invitado')|capitalize }}</strong>
+            Rol: <strong>{{ session.get('user_role_label', session.get('rol', 'Invitado')) }}</strong>
           </span>
 
           <!-- BOTÓN DE NOTIFICACIONES -->
@@ -164,7 +170,7 @@
             </div>
           </div>
 
-          {% if session.get('user_role') in ['admin', 'cajero'] %}
+          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Cajero'] or session.get('user_role') in ['admin', 'cajero', 'propietario'] %}
           <a href="{{ url_for('ventas_pos') }}" class="btn btn-primary">+ Nueva venta</a>
           {% endif %}
         </div>
