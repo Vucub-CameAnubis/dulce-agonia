@@ -927,11 +927,11 @@ def recetas():
 @app.route("/api/recetas", methods=["POST"])
 @login_required
 def api_crear_receta():
-    # Regla RN08: Solo el Gerente de producción puede crear o modificar recetas
+    # Solo el Gerente de producción puede crear o modificar recetas
     rol = session.get("rol") or session.get("user_role")
     if rol != "Gerente de producción":
         return jsonify({
-            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas y especificaciones solo pueden ser creadas o modificadas por el Gerente de producción."
+            "error": "Acceso denegado: Las recetas y fórmulas de producción solo pueden ser creadas por el Gerente de producción."
         }), 403
 
     data = request.get_json()
@@ -1031,11 +1031,11 @@ def api_obtener_receta(id):
 @app.route("/api/recetas/<int:id>", methods=["PUT", "POST"])
 @login_required
 def api_actualizar_receta(id):
-    # Regla RN08: Solo el Gerente de producción puede crear o modificar recetas
+    # Solo el Gerente de producción puede crear o modificar recetas
     rol = session.get("rol") or session.get("user_role")
     if rol != "Gerente de producción":
         return jsonify({
-            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas y especificaciones solo pueden ser modificadas por el Gerente de producción."
+            "error": "Acceso denegado: Las recetas y fórmulas de producción solo pueden ser modificadas por el Gerente de producción."
         }), 403
 
     data = request.get_json()
@@ -1093,7 +1093,7 @@ def api_eliminar_receta(id):
     rol = session.get("rol") or session.get("user_role")
     if rol != "Gerente de producción":
         return jsonify({
-            "error": "Acceso denegado: Según la regla RN08 del documento oficial, las recetas solo pueden ser eliminadas por el Gerente de producción."
+            "error": "Acceso denegado: Las recetas solo pueden ser eliminadas por el Gerente de producción."
         }), 403
 
     conn = get_db()
@@ -1239,7 +1239,7 @@ def api_solicitudes_compra():
         conn.close()
         return jsonify({"error": "Insumo no encontrado"}), 404
 
-    motivo = data.get("motivo") or f"Alerta de stock crítico (existencia actual: {insumo['stock_actual']} {insumo['unidad_medida']}) según regla RN05"
+    motivo = data.get("motivo") or f"Alerta de stock crítico (existencia actual: {insumo['stock_actual']} {insumo['unidad_medida']})"
     sucursal_id = data.get("sucursal_id") or session.get("sucursal_id") or 1
     empleado_id = data.get("empleado_id") or session.get("empleado_id")
 
@@ -1603,7 +1603,7 @@ def api_asistencia():
             conn.close()
             return jsonify({
                 "ok": False,
-                "error": "RN07: El empleado ya cuenta con asistencia registrada el día de hoy.",
+                "error": "El colaborador ya cuenta con registro de entrada el día de hoy.",
                 "existente": dict(existente),
             }), 400
 

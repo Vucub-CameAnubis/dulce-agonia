@@ -145,7 +145,7 @@ CREATE TABLE IF NOT EXISTS solicitudes_compra (
     empleado_id INTEGER,
     cantidad_solicitada REAL NOT NULL,
     unidad_medida TEXT DEFAULT 'kg',
-    motivo TEXT DEFAULT 'Stock mínimo alcanzado (RN05)',
+    motivo TEXT DEFAULT 'Stock mínimo alcanzado',
     estado TEXT DEFAULT 'Pendiente',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (insumo_id) REFERENCES insumos(id),

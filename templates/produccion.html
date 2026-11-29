@@ -21,17 +21,17 @@
     <div style="font-size: 34px;">⚠️</div>
     <div>
       <div style="display: flex; align-items: center; gap: 10px;">
-        <strong style="color: #D9534F; font-size: 15px; letter-spacing: 0.5px;">ALERTA DE STOCK CRÍTICO — REGLA RN05</strong>
+        <strong style="color: #D9534F; font-size: 15px; letter-spacing: 0.5px;">ALERTA DE STOCK CRÍTICO</strong>
         <span class="pill pill-red" style="font-size: 11px; font-weight: 700;">Higo al {{ alerta_higo.porcentaje }}%</span>
       </div>
       <p style="font-size: 13px; color: var(--text-main); margin: 6px 0 0 0;">
         El insumo estrella para cuernos <strong>{{ alerta_higo.nombre }}</strong> se encuentra al <strong>{{ alerta_higo.porcentaje }}%</strong> de capacidad (<strong>{{ alerta_higo.actual }} {{ alerta_higo.unidad }}</strong> disponibles de {{ alerta_higo.maximo }} {{ alerta_higo.unidad }} máximos; mínimo de seguridad: {{ alerta_higo.minimo }} {{ alerta_higo.unidad }}).
-        Según la regla <strong>RN05</strong>, el encargado de sucursal o producción debe generar la orden de compra inmediata.
+        Es necesario generar la orden de compra inmediata para reabastecer el almacén.
       </p>
     </div>
   </div>
   <button type="button" class="btn btn-primary" onclick="abrirModalSolicitudCompra({{ alerta_higo.id }}, '{{ alerta_higo.nombre }}', {{ alerta_higo.sugerido_compra }}, '{{ alerta_higo.unidad }}')" style="background: #D9534F; border-color: #D9534F; font-size: 13px; padding: 10px 18px; white-space: nowrap;">
-    🛒 Generar orden de compra (RN05)
+    🛒 Generar orden de compra
   </button>
 </div>
 {% endif %}
@@ -91,7 +91,7 @@
               {% if ins.es_critico %}
               <button type="button" class="btn btn-outline" style="font-size: 10px; padding: 2px 6px; color: var(--terracotta); border-color: var(--terracotta);"
                       onclick="abrirModalSolicitudCompra({{ ins.id }}, '{{ ins.nombre }}', {{ ins.sugerido_compra }}, '{{ ins.unidad }}')">
-                🛒 Orden (RN05)
+                🛒 Orden de compra
               </button>
               {% endif %}
             </div>
@@ -150,14 +150,14 @@
   </div>
 </div>
 
-<!-- TABLA OFICIAL SOLICITUD_COMPRA (RN05) -->
+<!-- TABLA SOLICITUD_COMPRA -->
 <div class="card" style="margin-top: 24px;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
     <div>
-      <div class="module-tag">CADENA DE SUMINISTRO · REGLA RN05</div>
-      <h2 style="font-size: 20px;">Solicitudes y órdenes de compra (SOLICITUD_COMPRA)</h2>
+      <div class="module-tag">CADENA DE SUMINISTRO</div>
+      <h2 style="font-size: 20px;">Solicitudes y órdenes de compra</h2>
       <p style="font-size: 13px; color: var(--text-muted); margin: 4px 0 0 0;">
-        "Cuando la existencia de un insumo llegue al mínimo establecido, el encargado de sucursal deberá generar la solicitud de compra."
+        Resurtido y abastecimiento de materias primas cuando los insumos alcanzan el stock mínimo.
       </p>
     </div>
     <button type="button" class="btn btn-outline" onclick="abrirModalSolicitudCompra()" style="font-size: 12px;">
@@ -210,7 +210,7 @@
   </table>
   {% else %}
   <div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 36px 0; background: var(--bg-soft); border-radius: var(--radius-sm);">
-    No hay órdenes de compra registradas. Cuando un insumo llegue al mínimo (como Higo al 33%), genera la solicitud con la regla RN05.
+    No hay órdenes de compra registradas. Cuando un insumo llegue al mínimo (como Higo al 33%), genera la solicitud correspondiente.
   </div>
   {% endif %}
 </div>
@@ -290,10 +290,10 @@
   </div>
 </div>
 
-<!-- MODAL GENERAR SOLICITUD DE COMPRA (RN05) -->
+<!-- MODAL GENERAR SOLICITUD DE COMPRA -->
 <div id="modalSolicitudCompra" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">ORDEN DE COMPRA · REGLA RN05</div>
+    <div class="module-tag">ORDEN DE COMPRA</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Solicitud de compra de insumos</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
       Genera la orden de compra inmediata para insumos en nivel crítico.
@@ -323,8 +323,8 @@
       </div>
 
       <div style="margin-bottom: 20px;">
-        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo / Justificación (RN05)</label>
-        <input type="text" id="solMotivo" class="input-control" value="Stock mínimo alcanzado (RN05)" required />
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo / Justificación</label>
+        <input type="text" id="solMotivo" class="input-control" value="Stock mínimo alcanzado" required />
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap: 10px;">

@@ -20,8 +20,8 @@
       </select>
     </div>
     <div style="display:flex; align-items:center; gap: 6px;">
-      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">CAJERO (RN02):</span>
-      <select id="selectEmpleadoPOS" class="select-control" style="width: auto;" title="Empleado que despacha y cobra (RN02)">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">CAJERO:</span>
+      <select id="selectEmpleadoPOS" class="select-control" style="width: auto;" title="Empleado que despacha y cobra">
         {% for c in cajeros %}
         <option value="{{ c.id }}" {% if session.get('empleado_id') == c.id %}selected{% endif %}>
           👤 {{ c.nombre }} ({{ c.puesto }})
@@ -165,7 +165,7 @@
         <th>FOLIO</th>
         <th>HORA</th>
         <th>SUCURSAL</th>
-        <th>CAJERO (RN02)</th>
+        <th>CAJERO</th>
         <th>MÉTODO DE PAGO</th>
         <th>PIEZAS</th>
         <th>TOTAL</th>
