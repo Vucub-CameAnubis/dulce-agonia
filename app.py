@@ -307,7 +307,103 @@ def init_db():
     # 8. Asignar empleado_id a ventas existentes que tengan NULL
     cur.execute("UPDATE ventas SET empleado_id = 1 WHERE empleado_id IS NULL")
 
-    # 9. Semilla de asistencias si está vacía
+    # 9. Semilla de Recetas oficiales si está vacía
+    if cur.execute("SELECT COUNT(*) FROM recetas").fetchone()[0] == 0:
+        cur.executemany(
+            "INSERT INTO recetas (id, producto_id, nombre, categoria, rendimiento_piezas, costo_lote, estado) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (1, 1, "Cuerno relleno de higo", "Producto estrella", 24, 79.50, "Activa"),
+                (2, 2, "Cuerno de chocolate", "Producto estrella", 24, 84.10, "Activa"),
+                (3, 3, "Concha tradicional", "Pan dulce", 30, 42.50, "Activa"),
+                (4, 4, "Bolillo artesanal", "Pan blanco", 40, 26.80, "Activa"),
+                (5, 6, "Rebanada pastel tres leches", "Repostería", 12, 142.00, "Activa"),
+            ],
+        )
+        cur.executemany(
+            "INSERT INTO receta_ingredientes (receta_id, insumo_id, cantidad) VALUES (?, ?, ?)",
+            [
+                # Cuerno relleno de higo (estrella)
+                (1, 1, 1.6),   # Harina
+                (1, 2, 0.45),  # Mantequilla
+                (1, 4, 0.35),  # Higo
+                (1, 5, 0.05),  # Levadura
+                (1, 6, 0.15),  # Azúcar
+                # Cuerno de chocolate (estrella)
+                (2, 1, 1.5),   # Harina
+                (2, 2, 0.40),  # Mantequilla
+                (2, 3, 0.35),  # Chocolate
+                (2, 5, 0.05),  # Levadura
+                # Concha tradicional
+                (3, 1, 1.8),   # Harina
+                (3, 2, 0.30),  # Mantequilla
+                (3, 6, 0.40),  # Azúcar
+                (3, 5, 0.06),  # Levadura
+                # Bolillo artesanal
+                (4, 1, 2.2),   # Harina
+                (4, 5, 0.08),  # Levadura
+                # Rebanada pastel tres leches
+                (5, 1, 0.8),   # Harina
+                (5, 6, 0.6),   # Azúcar
+                (5, 7, 0.8),   # Huevo
+                (5, 8, 1.2),   # Leche
+            ],
+        )
+
+    # 10. Semilla de Órdenes de producción iniciales si está vacía
+    if cur.execute("SELECT COUNT(*) FROM ordenes_produccion").fetchone()[0] == 0:
+        cur.executemany(
+            "INSERT INTO ordenes_produccion (receta_id, lotes, piezas_producidas, costo_total) VALUES (?, ?, ?, ?)",
+            [
+                (1, 1, 24, 79.50),
+                (2, 1, 24, 84.10),
+                (3, 2, 60, 85.00),
+            ],
+        )
+
+    # 11. Semilla de Ventas iniciales con empleado_id si está vacía
+    if cur.execute("SELECT COUNT(*) FROM ventas").fetchone()[0] == 0:
+        cur.executemany(
+            "INSERT INTO ventas (id, sucursal_id, empleado_id, metodo_pago, total, piezas_totales, creado_en) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (1, 1, 10, "Efectivo", 184.00, 8, "2026-11-28 09:15:00"),
+                (2, 1, 10, "Tarjeta", 312.00, 12, "2026-11-28 10:30:00"),
+                (3, 2, 2, "Efectivo", 96.00, 5, "2026-11-28 11:20:00"),
+                (4, 1, 10, "Transferencia", 144.50, 6, "2026-11-28 12:10:00"),
+                (5, 3, 5, "Efectivo", 128.00, 6, "2026-11-29 09:40:00"),
+                (6, 4, 9, "Efectivo", 85.00, 4, "2026-11-29 10:15:00"),
+                (7, 1, 10, "Efectivo", 56.00, 2, "2026-11-29 11:05:00"),
+            ],
+        )
+        cur.executemany(
+            "INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario) VALUES (?, ?, ?, ?)",
+            [
+                (1, 1, 2, 28.00),
+                (1, 3, 8, 16.00),
+                (2, 2, 6, 26.00),
+                (2, 1, 4, 28.00),
+                (2, 4, 7, 6.50),
+                (3, 3, 6, 16.00),
+                (4, 1, 3, 28.00),
+                (4, 4, 9, 6.50),
+                (5, 2, 4, 26.00),
+                (5, 4, 4, 6.50),
+                (6, 1, 2, 28.00),
+                (6, 5, 4, 7.00),
+                (7, 1, 2, 28.00),
+            ],
+        )
+
+    # 12. Semilla de Cortes de caja si está vacía
+    if cur.execute("SELECT COUNT(*) FROM cortes_caja").fetchone()[0] == 0:
+        cur.executemany(
+            "INSERT INTO cortes_caja (sucursal_id, fondo_inicial, efectivo_esperado, efectivo_contado, diferencia) VALUES (?, ?, ?, ?, ?)",
+            [
+                (1, 1500.00, 1740.00, 1740.00, 0.00),
+                (2, 1500.00, 1596.00, 1596.00, 0.00),
+            ],
+        )
+
+    # 13. Semilla de asistencias si está vacía
     if cur.execute("SELECT COUNT(*) FROM asistencias").fetchone()[0] == 0:
         cur.executemany(
             "INSERT INTO asistencias (empleado_id, hora_entrada, estado) VALUES (?, ?, ?)",
@@ -320,10 +416,12 @@ def init_db():
                 (6, "07:30", "Presente"),
                 (7, "08:00", "Presente"),
                 (8, "06:05", "Presente"),
+                (9, "07:45", "Presente"),
+                (10, "08:00", "Presente"),
             ],
         )
 
-    # 10. Semilla de solicitudes de horas extra si está vacía
+    # 14. Semilla de solicitudes de horas extra si está vacía
     if cur.execute("SELECT COUNT(*) FROM solicitudes_horas_extra").fetchone()[0] == 0:
         cur.executemany(
             "INSERT INTO solicitudes_horas_extra (empleado_id, horas, monto, motivo, estado) VALUES (?, ?, ?, ?, ?)",
