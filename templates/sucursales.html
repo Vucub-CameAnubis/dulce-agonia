@@ -2,6 +2,156 @@
 {% set active_page = 'sucursales' %}
 {% block title %}Sucursales y Franquicias · Dulce Agonía{% endblock %}
 
+{% block head %}
+<link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+  crossorigin=""
+/>
+<style>
+  .mapa-wrapper {
+    isolation: isolate;
+    position: relative;
+    z-index: 1;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: #E8EFE9;
+  }
+
+  .da-marker-pin {
+    width: 34px;
+    height: 34px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2.5px solid #FFFFFF;
+    box-shadow: 0 4px 10px rgba(30, 36, 33, 0.32);
+    transition: transform 0.15s ease;
+  }
+
+  .da-marker-pin.activa {
+    background: var(--green-primary);
+    color: #FFFFFF;
+  }
+
+  .da-marker-pin.proyectada {
+    background: var(--amber-text);
+    color: #FFFFFF;
+  }
+
+  .da-marker-pin.picker {
+    background: var(--terracotta);
+    color: #FFFFFF;
+  }
+
+  .da-marker-pin span {
+    transform: rotate(45deg);
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    font-family: 'Inter', sans-serif;
+    box-shadow: 0 10px 24px rgba(30, 36, 33, 0.16);
+    border: 1px solid var(--border-color);
+  }
+
+  .leaflet-popup-content {
+    margin: 12px 14px;
+    min-width: 195px;
+  }
+
+  .mapa-popup-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 3px;
+  }
+
+  .mapa-popup-addr {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .mapa-popup-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-color);
+    font-size: 12px;
+  }
+
+  .sucursal-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: #FFFFFF;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .sucursal-chip:hover,
+  .sucursal-chip.active {
+    border-color: var(--green-primary);
+    background: var(--green-light);
+    color: var(--green-primary);
+  }
+
+  .sucursal-chip-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .modal-sucursal-card {
+    padding: 11px 12px;
+    background: #FFFFFF;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--green-primary);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+  }
+
+  .modal-sucursal-card:hover,
+  .modal-sucursal-card.selected {
+    background: var(--green-light);
+    border-color: var(--green-primary);
+    transform: translateY(-1px);
+  }
+
+  .modal-sucursal-card.proyectada {
+    border-left-color: var(--amber-active);
+    background: #FFFDF8;
+  }
+
+  .modal-sucursal-card.proyectada:hover,
+  .modal-sucursal-card.proyectada.selected {
+    background: var(--amber-soft);
+    border-color: var(--amber-active);
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="page-header">
   <div>
@@ -35,7 +185,7 @@
   </div>
 </div>
 
-<div class="grid-2-1">
+<div class="grid-2-1" style="margin-bottom: 20px;">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
       <div>
@@ -55,7 +205,9 @@
               <span style="font-family:'Playfair Display',serif; color:var(--text-light); font-size:16px;">0{{ loop.index }}</span>
               <div>
                 <strong>{{ s.nombre }}</strong>
-                <div style="font-size:11px; color:var(--text-muted);">{{ s.direccion }} · Activa</div>
+                <div style="font-size:11px; color:var(--text-muted);">
+                  {{ s.direccion }} · {% if 'Proyectada' in s.nombre %}Proyectada{% else %}Activa{% endif %}
+                </div>
               </div>
             </div>
           </td>
@@ -64,7 +216,7 @@
             <div style="font-size:11px; color:var(--text-muted);">esta semana ({{ s.meta }}% meta)</div>
           </td>
           <td style="width:24px; text-align:right;">
-            <button type="button" onclick="centrarEnMapa('{{ s.nombre }}', '{{ s.direccion }}')" style="border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:14px;" title="Ver en mapa">
+            <button type="button" onclick="centrarEnMapa({{ s.id }})" style="border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:15px;" title="Ubicar en mapa">
               📍
             </button>
           </td>
@@ -100,27 +252,96 @@
   </div>
 </div>
 
+<!-- MAPA INTERACTIVO EN PÁGINA (LEAFLET + OPENSTREETMAP) -->
+<div class="card">
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap: 12px; margin-bottom: 14px;">
+    <div>
+      <div class="module-tag">GEOLOCALIZACIÓN · OPENSTREETMAP</div>
+      <h2 style="font-size: 20px;">Mapa de expendios y cobertura</h2>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap: 10px;">
+      <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;">
+        <input type="checkbox" id="toggleRadioInline" checked onchange="toggleCobertura('inline', this.checked)" />
+        Radio 12.5 km
+      </label>
+      <button type="button" onclick="ajustarVistaMapa('inline')" class="btn btn-outline" style="font-size:12px; padding: 5px 10px; cursor:pointer;">
+        Ver todas
+      </button>
+      <button type="button" onclick="abrirModalMapa()" class="btn btn-primary" style="font-size:12px; padding: 6px 12px; cursor:pointer;">
+        ⤢ Ampliar mapa
+      </button>
+    </div>
+  </div>
+
+  <div class="mapa-wrapper" style="margin-bottom: 14px;">
+    <div id="mapaSucursalesInline" style="width:100%; height: 370px;"></div>
+  </div>
+
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+    <div style="display:flex; flex-wrap:wrap; gap: 8px;" id="chipsInline">
+      {% for s in sucursales %}
+      <button type="button" class="sucursal-chip" data-sucursal-id="{{ s.id }}" onclick="enfocarSucursal('inline', {{ s.id }})">
+        <span class="sucursal-chip-dot" style="background: {% if 'Proyectada' in s.nombre %}var(--amber-text){% else %}var(--green-primary){% endif %};"></span>
+        <span>{{ "%02d"|format(loop.index) }} · {{ s.nombre }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    <div style="display:flex; align-items:center; gap: 12px; font-size:11px; color:var(--text-muted);">
+      <span style="display:inline-flex; align-items:center; gap:5px;">
+        <span style="width:9px; height:9px; border-radius:50%; background:var(--green-primary); display:inline-block;"></span> Operando
+      </span>
+      <span style="display:inline-flex; align-items:center; gap:5px;">
+        <span style="width:9px; height:9px; border-radius:50%; background:var(--amber-text); display:inline-block;"></span> Proyectada
+      </span>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL NUEVA SUCURSAL -->
-<div id="modalNuevaSucursal" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
-  <div class="card" style="width:100%; max-width:480px;">
+<div id="modalNuevaSucursal" onclick="if(event.target===this) cerrarModalNuevaSucursal()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:560px; max-height:92vh; overflow-y:auto;">
     <div class="module-tag">RED COMERCIAL</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva sucursal</h2>
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-      Agrega un nuevo punto de venta para la distribución de pan y repostería.
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+      Agrega un nuevo punto de venta y señala su ubicación en OpenStreetMap.
     </p>
 
     <form onsubmit="guardarNuevaSucursal(event)">
-      <div style="margin-bottom: 14px;">
+      <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la sucursal</label>
         <input type="text" id="sucNombre" class="input-control" placeholder="Ej. Plaza Oriente" required />
       </div>
 
-      <div style="margin-bottom: 14px;">
+      <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Dirección / Ubicación</label>
-        <input type="text" id="sucDireccion" class="input-control" placeholder="Ej. Av. Canal de Tezontle 1520" required />
+        <div style="display:flex; gap: 8px;">
+          <input type="text" id="sucDireccion" class="input-control" placeholder="Ej. Av. Canal de Tezontle 1520, CDMX" required style="flex:1;" />
+          <button type="button" id="btnBuscarDireccion" onclick="buscarDireccionEnMapa()" class="btn btn-outline" style="white-space:nowrap; font-size:12px; padding: 0 12px;">
+            🔍 Ubicar
+          </button>
+        </div>
+        <div id="geocodeStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+          Haz clic en el mapa o arrastra el marcador para ajustar la ubicación exacta.
+        </div>
       </div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+      <!-- SELECTOR DE UBICACIÓN EN MAPA -->
+      <div class="mapa-wrapper" style="margin-bottom: 12px;">
+        <div id="mapaPickerSucursal" style="width:100%; height: 210px;"></div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 11px; font-weight: 600; color:var(--text-muted); margin-bottom: 4px;">Latitud</label>
+          <input type="number" step="any" id="sucLatitud" class="input-control" value="19.4326" required onchange="actualizarPickerDesdeInputs()" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 11px; font-weight: 600; color:var(--text-muted); margin-bottom: 4px;">Longitud</label>
+          <input type="number" step="any" id="sucLongitud" class="input-control" value="-99.1332" required onchange="actualizarPickerDesdeInputs()" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta semanal (piezas)</label>
           <input type="number" id="sucPiezas" class="input-control" value="2800" min="0" required />
@@ -139,49 +360,56 @@
   </div>
 </div>
 
-<!-- MODAL MAPA DE SUCURSALES -->
-<div id="modalMapa" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
-  <div class="card" style="width:100%; max-width:720px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+<!-- MODAL MAPA DE SUCURSALES (AMPLIADO) -->
+<div id="modalMapa" onclick="if(event.target===this) cerrarModalMapa()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:940px; max-height:92vh; overflow-y:auto;">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap: 10px; margin-bottom: 14px;">
       <div>
-        <div class="module-tag">GEOLOCALIZACIÓN</div>
+        <div class="module-tag">GEOLOCALIZACIÓN · LEAFLET &amp; OPENSTREETMAP</div>
         <h2 style="font-size: 22px;">Mapa de expendios y cobertura</h2>
       </div>
-      <button type="button" onclick="cerrarModalMapa()" class="btn btn-outline" style="padding: 4px 10px;">✕ Cerrar</button>
-    </div>
-
-    <!-- VISTA INTERACTIVA DEL MAPA -->
-    <div style="background: #E8EFE9; border-radius: var(--radius-md); padding: 18px; margin-bottom: 18px; border: 1px solid var(--border-color); position: relative; min-height: 260px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-        <span style="font-size: 12px; font-weight: 700; color: var(--green-primary);">📍 Red Metropolitana Dulce Agonía</span>
-        <span style="font-size: 11px; background: #fff; padding: 2px 8px; border-radius: 12px; color: var(--text-muted);">
-          Centro de horneado a max. 15 km
-        </span>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
-        {% for s in sucursales %}
-        <div class="card" style="padding: 12px; border-left: 4px solid var(--green-primary); background: #ffffff;">
-          <div style="font-size: 13px; font-weight: 700; margin-bottom: 2px;">{{ s.nombre }}</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">{{ s.direccion }}</div>
-          <div style="display: flex; justify-content: space-between; font-size: 11px;">
-            <span class="pill pill-green">Operando</span>
-            <strong>${{ "{:,}".format(s.ventas) }}</strong>
-          </div>
-        </div>
-        {% endfor %}
-        <div class="card" style="padding: 12px; border-left: 4px solid var(--amber-active); background: #FFFDF8;">
-          <div style="font-size: 13px; font-weight: 700; margin-bottom: 2px;">Plaza Oriente</div>
-          <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">Av. Canal de Tezontle</div>
-          <div style="display: flex; justify-content: space-between; font-size: 11px;">
-            <span class="pill pill-amber">Próxima apertura</span>
-            <strong>62%</strong>
-          </div>
-        </div>
+      <div style="display:flex; align-items:center; gap: 10px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;">
+          <input type="checkbox" id="toggleRadioModal" checked onchange="toggleCobertura('modal', this.checked)" />
+          Radio 12.5 km
+        </label>
+        <button type="button" onclick="ajustarVistaMapa('modal')" class="btn btn-outline" style="padding: 5px 10px; font-size:12px;">Ver todas</button>
+        <button type="button" onclick="cerrarModalMapa()" class="btn btn-outline" style="padding: 5px 10px;">✕ Cerrar</button>
       </div>
     </div>
 
-    <div style="display:flex; justify-content:flex-end;">
+    <!-- MAPA LEAFLET INTERACTIVO -->
+    <div class="mapa-wrapper" style="margin-bottom: 16px;">
+      <div id="mapaSucursalesModal" style="width:100%; height: 420px;"></div>
+    </div>
+
+    <!-- TARJETAS INTERACTIVAS PARA ENFOCAR CADA SUCURSAL -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 18px;" id="cardsModalSucursales">
+      {% for s in sucursales %}
+      <button
+        type="button"
+        class="modal-sucursal-card {% if 'Proyectada' in s.nombre %}proyectada{% endif %}"
+        data-sucursal-id="{{ s.id }}"
+        onclick="enfocarSucursal('modal', {{ s.id }})"
+      >
+        <div style="font-size: 13px; font-weight: 700; margin-bottom: 2px; color: var(--text-main);">{{ "%02d"|format(loop.index) }} · {{ s.nombre }}</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 8px;">{{ s.direccion }}</div>
+        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+          {% if 'Proyectada' in s.nombre %}
+          <span class="pill pill-amber">Próxima apertura</span>
+          {% else %}
+          <span class="pill pill-green">Operando</span>
+          {% endif %}
+          <strong style="color: var(--text-main);">${{ "{:,}".format(s.ventas) }}</strong>
+        </div>
+      </button>
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+      <span style="font-size: 11px; color: var(--text-muted);">
+        Haz clic en cualquier sucursal o marcador para ver ventas semanales, meta y dirección.
+      </span>
       <button type="button" onclick="cerrarModalMapa()" class="btn btn-primary">Entendido</button>
     </div>
   </div>
@@ -189,25 +417,334 @@
 {% endblock %}
 
 {% block scripts %}
+<script
+  src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+  crossorigin=""
+></script>
 <script>
-function abrirModalNuevaSucursal() {
-  document.getElementById('modalNuevaSucursal').style.display = 'grid';
+const SUCURSALES_DATA = {{ sucursales | tojson }};
+const DEFAULT_CENTER = [19.4326, -99.1332];
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+
+const mapInstances = {
+  inline: { map: null, markers: {}, circle: null },
+  modal: { map: null, markers: {}, circle: null },
+};
+
+let pickerMap = null;
+let pickerMarker = null;
+
+function esProyectada(sucursal) {
+  return (sucursal.nombre || '').toLowerCase().includes('proyectada');
 }
 
-function cerrarModalNuevaSucursal() {
-  document.getElementById('modalNuevaSucursal').style.display = 'none';
+function crearIconoSucursal(numero, proyectada) {
+  const clase = proyectada ? 'proyectada' : 'activa';
+  const etiqueta = String(numero).padStart(2, '0');
+  return L.divIcon({
+    className: 'da-custom-marker',
+    html: `<div class="da-marker-pin ${clase}"><span>${etiqueta}</span></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 34],
+    popupAnchor: [0, -34],
+  });
 }
 
-function abrirModalMapa() {
+function crearIconoPicker() {
+  return L.divIcon({
+    className: 'da-custom-marker',
+    html: `<div class="da-marker-pin picker"><span>+</span></div>`,
+    iconSize: [34, 34],
+    iconAnchor: [17, 34],
+    popupAnchor: [0, -34],
+  });
+}
+
+function crearPopupHTML(s) {
+  const proyectada = esProyectada(s);
+  const pillClass = proyectada ? 'pill-amber' : 'pill-green';
+  const estado = proyectada ? 'Próxima apertura' : 'Operando';
+  const ventasFmt = Number(s.ventas || 0).toLocaleString('es-MX');
+  const piezasFmt = Number(s.piezas || 0).toLocaleString('es-MX');
+  return `
+    <div>
+      <div class="mapa-popup-title">${escapeHtml(s.nombre)}</div>
+      <div class="mapa-popup-addr">${escapeHtml(s.direccion)}</div>
+      <div style="font-size: 11px; color: #6E7671; margin-bottom: 6px;">
+        Producción: <strong>${piezasFmt} pzas/sem</strong> · Meta: <strong>${s.meta}%</strong>
+      </div>
+      <div class="mapa-popup-meta">
+        <span class="pill ${pillClass}">${estado}</span>
+        <strong>$${ventasFmt}/sem</strong>
+      </div>
+    </div>
+  `;
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function obtenerCoordenadasSucursal(s, idx) {
+  if (s.latitud !== null && s.latitud !== undefined && s.longitud !== null && s.longitud !== undefined) {
+    return [Number(s.latitud), Number(s.longitud)];
+  }
+  // Respaldo ordenado alrededor del centro si una sucursal no tuviera coordenadas
+  const offset = (idx % 5) * 0.012;
+  return [DEFAULT_CENTER[0] + offset, DEFAULT_CENTER[1] + offset];
+}
+
+function inicializarMapa(targetKey, elementId) {
+  if (typeof L === 'undefined') {
+    const el = document.getElementById(elementId);
+    if (el) {
+      el.innerHTML = '<div style="display:grid; place-items:center; height:100%; padding:20px; text-align:center; color:#6E7671; font-size:13px;">No se pudo cargar Leaflet.js. Verifica tu conexión a internet para mostrar los mapas de OpenStreetMap.</div>';
+    }
+    return null;
+  }
+
+  const state = mapInstances[targetKey];
+  if (state.map) {
+    return state.map;
+  }
+
+  const map = L.map(elementId, {
+    center: DEFAULT_CENTER,
+    zoom: 12,
+    scrollWheelZoom: true,
+  });
+
+  L.tileLayer(OSM_TILE_URL, {
+    maxZoom: 19,
+    attribution: OSM_ATTRIBUTION,
+  }).addTo(map);
+
+  // Radio de cobertura de 12.5 km desde Centro-Oriente (matriz/planta)
+  const centroMatriz = SUCURSALES_DATA.length > 0
+    ? obtenerCoordenadasSucursal(SUCURSALES_DATA[0], 0)
+    : DEFAULT_CENTER;
+
+  const circle = L.circle(centroMatriz, {
+    radius: 12500,
+    color: '#2D4A3E',
+    weight: 1.5,
+    dashArray: '6 6',
+    fillColor: '#2D4A3E',
+    fillOpacity: 0.07,
+  }).addTo(map);
+
+  const bounds = [];
+  SUCURSALES_DATA.forEach((s, idx) => {
+    const coords = obtenerCoordenadasSucursal(s, idx);
+    bounds.push(coords);
+
+    const marker = L.marker(coords, {
+      icon: crearIconoSucursal(idx + 1, esProyectada(s)),
+      title: s.nombre,
+    })
+      .addTo(map)
+      .bindPopup(crearPopupHTML(s));
+
+    marker.on('click', () => resaltarSeleccion(targetKey, s.id));
+    state.markers[s.id] = marker;
+  });
+
+  if (bounds.length > 1) {
+    map.fitBounds(bounds, { padding: [45, 45], maxZoom: 13 });
+  } else if (bounds.length === 1) {
+    map.setView(bounds[0], 14);
+  }
+
+  state.map = map;
+  state.circle = circle;
+  return map;
+}
+
+function resaltarSeleccion(targetKey, sucursalId) {
+  if (targetKey === 'inline') {
+    document.querySelectorAll('#chipsInline .sucursal-chip').forEach((el) => {
+      el.classList.toggle('active', Number(el.dataset.sucursalId) === Number(sucursalId));
+    });
+  } else if (targetKey === 'modal') {
+    document.querySelectorAll('#cardsModalSucursales .modal-sucursal-card').forEach((el) => {
+      el.classList.toggle('selected', Number(el.dataset.sucursalId) === Number(sucursalId));
+    });
+  }
+}
+
+function enfocarSucursal(targetKey, sucursalId) {
+  const state = mapInstances[targetKey];
+  if (!state.map) return;
+  const marker = state.markers[sucursalId];
+  if (!marker) return;
+
+  state.map.flyTo(marker.getLatLng(), 15, { duration: 0.7 });
+  marker.openPopup();
+  resaltarSeleccion(targetKey, sucursalId);
+}
+
+function ajustarVistaMapa(targetKey) {
+  const state = mapInstances[targetKey];
+  if (!state.map) return;
+  const coords = Object.values(state.markers).map((m) => m.getLatLng());
+  if (coords.length > 1) {
+    state.map.fitBounds(coords, { padding: [45, 45], maxZoom: 13 });
+  } else if (coords.length === 1) {
+    state.map.setView(coords[0], 14);
+  }
+  state.map.closePopup();
+  resaltarSeleccion(targetKey, -1);
+}
+
+function toggleCobertura(targetKey, visible) {
+  const state = mapInstances[targetKey];
+  if (!state.map || !state.circle) return;
+  if (visible) {
+    state.circle.addTo(state.map);
+  } else {
+    state.map.removeLayer(state.circle);
+  }
+}
+
+function abrirModalMapa(focusId = null) {
   document.getElementById('modalMapa').style.display = 'grid';
+  setTimeout(() => {
+    const map = inicializarMapa('modal', 'mapaSucursalesModal');
+    if (map) {
+      map.invalidateSize();
+      const radioChecked = document.getElementById('toggleRadioModal').checked;
+      toggleCobertura('modal', radioChecked);
+      if (focusId !== null) {
+        enfocarSucursal('modal', focusId);
+      } else {
+        ajustarVistaMapa('modal');
+      }
+    }
+  }, 80);
 }
 
 function cerrarModalMapa() {
   document.getElementById('modalMapa').style.display = 'none';
 }
 
-function centrarEnMapa(nombre, direccion) {
-  abrirModalMapa();
+function centrarEnMapa(sucursalId) {
+  enfocarSucursal('inline', sucursalId);
+  abrirModalMapa(sucursalId);
+}
+
+function inicializarPickerMapa() {
+  if (typeof L === 'undefined') return;
+  if (pickerMap) return;
+
+  const lat = parseFloat(document.getElementById('sucLatitud').value) || DEFAULT_CENTER[0];
+  const lng = parseFloat(document.getElementById('sucLongitud').value) || DEFAULT_CENTER[1];
+
+  pickerMap = L.map('mapaPickerSucursal', {
+    center: [lat, lng],
+    zoom: 12,
+  });
+
+  L.tileLayer(OSM_TILE_URL, {
+    maxZoom: 19,
+    attribution: OSM_ATTRIBUTION,
+  }).addTo(pickerMap);
+
+  pickerMarker = L.marker([lat, lng], {
+    draggable: true,
+    icon: crearIconoPicker(),
+  }).addTo(pickerMap);
+
+  pickerMarker.on('dragend', () => {
+    const pos = pickerMarker.getLatLng();
+    setPickerCoords(pos.lat, pos.lng, false);
+  });
+
+  pickerMap.on('click', (e) => {
+    setPickerCoords(e.latlng.lat, e.latlng.lng, true);
+  });
+}
+
+function setPickerCoords(lat, lng, moveMarker = true) {
+  document.getElementById('sucLatitud').value = Number(lat).toFixed(6);
+  document.getElementById('sucLongitud').value = Number(lng).toFixed(6);
+  if (moveMarker && pickerMarker) {
+    pickerMarker.setLatLng([lat, lng]);
+  }
+}
+
+function actualizarPickerDesdeInputs() {
+  const lat = parseFloat(document.getElementById('sucLatitud').value);
+  const lng = parseFloat(document.getElementById('sucLongitud').value);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  if (pickerMarker && pickerMap) {
+    pickerMarker.setLatLng([lat, lng]);
+    pickerMap.panTo([lat, lng]);
+  }
+}
+
+async function buscarDireccionEnMapa() {
+  const dir = document.getElementById('sucDireccion').value.trim();
+  const status = document.getElementById('geocodeStatus');
+  const btn = document.getElementById('btnBuscarDireccion');
+
+  if (!dir) {
+    status.textContent = 'Escribe una dirección primero para ubicarla en OpenStreetMap.';
+    status.style.color = 'var(--amber-text)';
+    return;
+  }
+
+  btn.disabled = true;
+  status.textContent = 'Buscando ubicación en OpenStreetMap...';
+  status.style.color = 'var(--text-muted)';
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(dir)}`;
+    const resp = await fetch(url, {
+      headers: { Accept: 'application/json' },
+    });
+    const resultados = await resp.json();
+
+    if (Array.isArray(resultados) && resultados.length > 0) {
+      const { lat, lon, display_name } = resultados[0];
+      const latNum = parseFloat(lat);
+      const lngNum = parseFloat(lon);
+      setPickerCoords(latNum, lngNum, true);
+      if (pickerMap) {
+        pickerMap.flyTo([latNum, lngNum], 15, { duration: 0.6 });
+      }
+      status.textContent = `Ubicado: ${display_name}`;
+      status.style.color = 'var(--green-primary)';
+    } else {
+      status.textContent = 'No se encontró la dirección exacta. Haz clic directamente en el mapa para fijar el punto.';
+      status.style.color = 'var(--amber-text)';
+    }
+  } catch (err) {
+    status.textContent = 'No se pudo consultar OpenStreetMap. Haz clic manualmente en el mapa.';
+    status.style.color = 'var(--terracotta)';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function abrirModalNuevaSucursal() {
+  document.getElementById('modalNuevaSucursal').style.display = 'grid';
+  setTimeout(() => {
+    inicializarPickerMapa();
+    if (pickerMap) {
+      pickerMap.invalidateSize();
+    }
+  }, 80);
+}
+
+function cerrarModalNuevaSucursal() {
+  document.getElementById('modalNuevaSucursal').style.display = 'none';
 }
 
 async function guardarNuevaSucursal(e) {
@@ -218,13 +755,15 @@ async function guardarNuevaSucursal(e) {
     piezas_semana: parseInt(document.getElementById('sucPiezas').value) || 0,
     ventas_semana: parseFloat(document.getElementById('sucVentas').value) || 0.0,
     meta_porcentaje: 80,
+    latitud: parseFloat(document.getElementById('sucLatitud').value),
+    longitud: parseFloat(document.getElementById('sucLongitud').value),
   };
 
   try {
     const resp = await fetch('/api/sucursales', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     const data = await resp.json();
     if (resp.ok) {
@@ -237,5 +776,16 @@ async function guardarNuevaSucursal(e) {
     alert(`Error de conexión: ${err.message}`);
   }
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarMapa('inline', 'mapaSucursalesInline');
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    cerrarModalMapa();
+    cerrarModalNuevaSucursal();
+  }
+});
 </script>
 {% endblock %}

@@ -5,7 +5,9 @@ CREATE TABLE IF NOT EXISTS sucursales (
     piezas_semana INTEGER DEFAULT 0,
     ventas_semana REAL DEFAULT 0,
     crecimiento REAL DEFAULT 0,
-    meta_porcentaje INTEGER DEFAULT 0
+    meta_porcentaje INTEGER DEFAULT 0,
+    latitud REAL,
+    longitud REAL
 );
 
 CREATE TABLE IF NOT EXISTS productos (

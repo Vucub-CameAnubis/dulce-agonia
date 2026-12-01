@@ -177,6 +177,12 @@ def init_db():
     if "horas_extra" not in cols_asistencias:
         cur.execute("ALTER TABLE asistencias ADD COLUMN horas_extra REAL DEFAULT 0.0")
 
+    cols_sucursales = [c[1] for c in cur.execute("PRAGMA table_info(sucursales)").fetchall()]
+    if "latitud" not in cols_sucursales:
+        cur.execute("ALTER TABLE sucursales ADD COLUMN latitud REAL")
+    if "longitud" not in cols_sucursales:
+        cur.execute("ALTER TABLE sucursales ADD COLUMN longitud REAL")
+
     # 2. Vistas oficiales para consultas según Diccionario y DER
     cur.execute(
         """
@@ -214,17 +220,31 @@ def init_db():
     cur.execute("UPDATE empleados SET area = 'Las Palmas' WHERE area IN ('Las Flores', 'Sucursal Las Flores')")
     cur.execute("UPDATE empleados SET area = 'Villa Verde' WHERE area IN ('La Alameda', 'Sucursal La Alameda')")
 
-    # Si la tabla sucursales está vacía, sembrar con los 4 nombres oficiales
+    # Si la tabla sucursales está vacía, sembrar con los 4 nombres oficiales y su proyección
     if cur.execute("SELECT COUNT(*) FROM sucursales").fetchone()[0] == 0:
         cur.executemany(
-            "INSERT INTO sucursales (nombre, direccion, piezas_semana, ventas_semana, crecimiento, meta_porcentaje) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO sucursales (nombre, direccion, piezas_semana, ventas_semana, crecimiento, meta_porcentaje, latitud, longitud) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                ("Centro-Oriente", "Av. Principal #124, Zona Centro-Oriente", 3820, 28460, 14.2, 94),
-                ("Las Palmas", "Calzada Oriente #1250, Col. Las Palmas", 3510, 26180, 11.8, 87),
-                ("San Miguel", "Blvd. Oriente #207, San Miguel", 3190, 23720, 9.4, 79),
-                ("Villa Verde", "Paseo del Lago #61, Villa Verde", 2950, 21940, 7.1, 73),
-                ("Plaza Comercial (Proyectada)", "Plaza Comercial Oriente km 15", 3200, 27500, 5.0, 85),
+                ("Centro-Oriente", "Av. Principal #124, Zona Centro-Oriente", 3820, 28460, 14.2, 94, 19.4326, -99.1332),
+                ("Las Palmas", "Calzada Oriente #1250, Col. Las Palmas", 3510, 26180, 11.8, 87, 19.4204, -99.1018),
+                ("San Miguel", "Blvd. Oriente #207, San Miguel", 3190, 23720, 9.4, 79, 19.3892, -99.1105),
+                ("Villa Verde", "Paseo del Lago #61, Villa Verde", 2950, 21940, 7.1, 73, 19.4615, -99.1062),
+                ("Plaza Comercial (Proyectada)", "Plaza Comercial Oriente km 15", 3200, 27500, 5.0, 85, 19.3847, -99.0825),
             ],
+        )
+
+    # Asegurar coordenadas por defecto en sucursales existentes sin geolocalización
+    coordenadas_default = {
+        1: (19.4326, -99.1332),
+        2: (19.4204, -99.1018),
+        3: (19.3892, -99.1105),
+        4: (19.4615, -99.1062),
+        5: (19.3847, -99.0825),
+    }
+    for suc_id, (lat, lng) in coordenadas_default.items():
+        cur.execute(
+            "UPDATE sucursales SET latitud = ?, longitud = ? WHERE id = ? AND (latitud IS NULL OR longitud IS NULL)",
+            (lat, lng, suc_id),
         )
 
     # 4. Semilla de Productos oficiales
@@ -448,6 +468,8 @@ def get_sucursales_list(conn):
             "ventas": int(r["ventas_semana"]),
             "crecimiento": r["crecimiento"],
             "meta": r["meta_porcentaje"],
+            "latitud": r["latitud"],
+            "longitud": r["longitud"],
         }
         for r in rows
     ]
@@ -833,17 +855,31 @@ def api_crear_sucursal():
     crecimiento = float(data.get("crecimiento", 5.0))
     meta = int(data.get("meta_porcentaje", 75))
 
+    latitud = data.get("latitud")
+    longitud = data.get("longitud")
+    try:
+        latitud = float(latitud) if latitud not in (None, "") else 19.4326
+        longitud = float(longitud) if longitud not in (None, "") else -99.1332
+    except (TypeError, ValueError):
+        return jsonify({"error": "Coordenadas de latitud/longitud inválidas"}), 400
+
     conn = get_db()
     cur = conn.cursor()
     cur.execute(
-        "INSERT INTO sucursales (nombre, direccion, piezas_semana, ventas_semana, crecimiento, meta_porcentaje) VALUES (?, ?, ?, ?, ?, ?)",
-        (nombre, direccion, piezas, ventas, crecimiento, meta),
+        "INSERT INTO sucursales (nombre, direccion, piezas_semana, ventas_semana, crecimiento, meta_porcentaje, latitud, longitud) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (nombre, direccion, piezas, ventas, crecimiento, meta, latitud, longitud),
     )
     sucursal_id = cur.lastrowid
     conn.commit()
     conn.close()
 
-    return jsonify({"ok": True, "sucursal_id": sucursal_id, "nombre": nombre})
+    return jsonify({
+        "ok": True,
+        "sucursal_id": sucursal_id,
+        "nombre": nombre,
+        "latitud": latitud,
+        "longitud": longitud,
+    })
 
 
 @app.route("/reportes")
