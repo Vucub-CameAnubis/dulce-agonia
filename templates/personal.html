@@ -1,22 +1,104 @@
 {% extends "base.html" %}
 {% set active_page = 'personal' %}
-{% block title %}Empleados y Asistencias · Dulce Agonía{% endblock %}
+{% block title %}Personal, Asistencia y Usuarios · Dulce Agonía{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 3 · PERSONAL</div>
-    <h1 class="page-title">Empleados y asistencias</h1>
-    <p class="page-subtitle">Consulta expedientes, turnos y registros de entrada de todo el equipo.</p>
+    <div class="module-tag">MÓDULO 3 · PERSONAL, ASISTENCIA Y ROLES (RF07, RF08, RF14, RN06, RN07)</div>
+    <h1 class="page-title">{% if rol_actual == 'Cajero' %}Mi asistencia y horas extra{% else %}Personal, asistencias y usuarios{% endif %}</h1>
+    <p class="page-subtitle">Control de entrada y salida por turno (RN07), solicitudes de horas extra (RN06), expediente de empleados y roles.</p>
   </div>
-  <button class="btn btn-primary" onclick="abrirModalEmpleado()">+ Nuevo empleado</button>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    {% if puede_solicitar_he %}
+    <button class="btn btn-outline" onclick="abrirModalHorasExtraPersonal()">🕒 + Solicitar horas extra</button>
+    {% endif %}
+    {% if puede_crear_empleado %}
+    <button class="btn btn-primary" onclick="abrirModalEmpleado()">+ Nuevo empleado</button>
+    {% endif %}
+    {% if puede_gestionar_usuarios %}
+    <button class="btn btn-outline" onclick="abrirModalNuevoUsuario()">🔐 + Nuevo usuario</button>
+    {% endif %}
+  </div>
 </div>
 
+<!-- RELOJ CHECADOR PROPIO (RN07: UNA ENTRADA Y UNA SALIDA POR TURNO) -->
+{% if mi_empleado_id %}
+<div class="card" style="margin-bottom: 22px; background: var(--bg-soft); border-color: var(--green-primary);">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+    <div>
+      <div class="module-tag">MI REGISTRO DE TURNO · RN07</div>
+      <h2 style="font-size: 20px; margin-bottom: 4px;">Control de entrada y salida de hoy</h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
+        {% if mi_asistencia %}
+          Entrada: <strong>{{ mi_asistencia.hora_entrada or '—' }}</strong> ·
+          Salida: <strong>{{ mi_asistencia.hora_salida or 'Pendiente' }}</strong> ·
+          Estado: <span class="pill pill-green">{{ mi_asistencia.estado }}</span>
+        {% else %}
+          Aún no has registrado tu entrada el día de hoy.
+        {% endif %}
+      </p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary" onclick="marcarAsistenciaPropia('entrada')"
+              {% if mi_asistencia and mi_asistencia.hora_entrada and mi_asistencia.hora_entrada != '—' %}disabled style="opacity:0.55; cursor:not-allowed;"{% endif %}>
+        ⏱️ Registrar entrada
+      </button>
+      <button type="button" class="btn btn-outline" onclick="marcarAsistenciaPropia('salida')"
+              {% if not mi_asistencia or (mi_asistencia.hora_salida and mi_asistencia.hora_salida != '—') %}disabled style="opacity:0.55; cursor:not-allowed;"{% endif %}>
+        🚪 Registrar salida
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- AUTORIZACIÓN DE HORAS EXTRA PARA GERENTE DE ÁREA / DIRECTOR (RN06) -->
+{% if puede_autorizar_he and solicitudes_por_autorizar %}
+<div class="card" style="margin-bottom: 22px; border-left: 4px solid var(--amber-active);">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+    <div>
+      <div class="module-tag">AUTORIZACIÓN GERENCIAL · RN06</div>
+      <h2 style="font-size: 20px;">Horas extra pendientes de autorizar ({{ solicitudes_por_autorizar|length }})</h2>
+    </div>
+    <span style="font-size:12px; color:var(--text-muted);">Solo las horas autorizadas se incluyen en nómina.</span>
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>COLABORADOR</th>
+        <th>ÁREA</th>
+        <th>HORAS</th>
+        <th>MOTIVO</th>
+        <th>MONTO</th>
+        <th style="text-align:right;">AUTORIZACIÓN</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for sol in solicitudes_por_autorizar %}
+      <tr>
+        <td><strong>{{ sol.nombre }}</strong></td>
+        <td>{{ sol.area }}</td>
+        <td>{{ sol.horas }} h</td>
+        <td style="font-size:12px; color:var(--text-muted);">{{ sol.motivo }}</td>
+        <td><strong>${{ "{:,.2f}".format(sol.monto) }}</strong></td>
+        <td style="text-align:right;">
+          <button type="button" class="btn" style="padding:5px 10px; background:var(--terracotta-soft); color:var(--terracotta); font-size:12px; margin-right:4px;" onclick="resolverHorasExtra({{ sol.id }}, 'rechazar')">✕ Rechazar</button>
+          <button type="button" class="btn" style="padding:5px 10px; background:var(--green-light); color:var(--green-primary); font-size:12px;" onclick="resolverHorasExtra({{ sol.id }}, 'aprobar')">✓ Autorizar</button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if rol_actual != 'Cajero' %}
 <div class="kpi-grid">
   <div class="card">
     <div class="kpi-label">COLABORADORES</div>
     <div class="kpi-value">{{ kpis.total_colaboradores }}</div>
-    <div class="kpi-meta">{{ kpis.activos_hoy }} presentes/retardo hoy</div>
+    <div class="kpi-meta">{{ kpis.activos_hoy }} con asistencia hoy</div>
   </div>
   <div class="card">
     <div class="kpi-label">ASISTENCIA HOY</div>
@@ -24,39 +106,40 @@
     <div class="kpi-meta">Meta operativa: 85%</div>
   </div>
   <div class="card">
-    <div class="kpi-label">RETARDOS / AUSENCIAS</div>
-    <div class="kpi-value {% if kpis.retardos > 0 or kpis.ausentes > 0 %}text-terracotta{% endif %}">
-      {{ kpis.retardos }} / {{ kpis.ausentes }}
-    </div>
-    <div class="kpi-meta {% if kpis.retardos > 0 %}warn{% endif %}">
-      {{ kpis.retardos }} retardos · {{ kpis.ausentes }} ausencias
-    </div>
+    <div class="kpi-label">RETARDOS</div>
+    <div class="kpi-value {% if kpis.retardos > 0 %}text-terracotta{% endif %}">{{ kpis.retardos }}</div>
+    <div class="kpi-meta warn">Con descuento proporcional en nómina</div>
   </div>
   <div class="card">
-    <div class="kpi-label">VACANTES ACTIVAS</div>
-    <div class="kpi-value">{{ kpis.vacantes }}</div>
-    <div class="kpi-meta" style="color:var(--amber-text);">2 producción · 1 ventas</div>
+    <div class="kpi-label">AUSENTES / SIN REGISTRO</div>
+    <div class="kpi-value">{{ kpis.ausentes }}</div>
+    <div class="kpi-meta muted">Control diario RN07</div>
   </div>
 </div>
+{% endif %}
 
-<div class="card">
+<!-- TABLA DE ASISTENCIA -->
+<div class="card" style="margin-bottom: 22px;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:12px;">
     <div>
-      <div class="module-tag">REGISTRO DE HOY</div>
+      <div class="module-tag">REGISTRO DE HOY · RN07</div>
       <h2 style="font-size: 20px;">Asistencia por colaborador</h2>
     </div>
-    <input type="text" id="buscarEmpleado" class="input-control" placeholder="🔍 Buscar empleado..." style="width: 240px;" oninput="filtrarEmpleados()" />
+    {% if rol_actual != 'Cajero' %}
+    <input type="text" id="buscarEmpleado" class="input-control" placeholder="🔍 Buscar empleado o área..." style="width: 240px;" oninput="filtrarEmpleados()" />
+    {% endif %}
   </div>
 
   <table class="data-table">
     <thead>
       <tr>
         <th>COLABORADOR</th>
-        <th>SUCURSAL / ÁREA</th>
-        <th>SALARIO QUINCENAL</th>
-        <th>HORA ENTRADA</th>
-        <th>ESTADO ASISTENCIA</th>
-        <th style="width: 140px; text-align: center;">CAMBIAR ESTADO</th>
+        <th>ÁREA / SUCURSAL</th>
+        {% if puede_ver_salarios %}<th>SALARIO SEMANAL</th>{% endif %}
+        <th>ENTRADA</th>
+        <th>SALIDA</th>
+        <th>ESTADO</th>
+        {% if puede_cambiar_estado %}<th style="text-align: center;">CONTROL DE TURNO</th>{% endif %}
       </tr>
     </thead>
     <tbody id="tablaEmpleados">
@@ -72,74 +155,166 @@
           </div>
         </td>
         <td>{{ e.area }}</td>
-        <td><strong>${{ "{:,.2f}".format(e.salario) }}</strong></td>
+        {% if puede_ver_salarios %}<td><strong>${{ "{:,.2f}".format(e.salario_semanal) }}</strong></td>{% endif %}
         <td><strong>{{ e.entrada }}</strong></td>
+        <td><strong>{{ e.salida }}</strong></td>
         <td>
           {% if e.estado == 'Presente' %}
             <span class="pill pill-green">Presente</span>
           {% elif e.estado == 'Retardo' %}
             <span class="pill pill-amber">Retardo</span>
           {% else %}
-            <span class="pill pill-red">Ausente</span>
+            <span class="pill pill-red">{{ e.estado }}</span>
           {% endif %}
         </td>
+        {% if puede_cambiar_estado %}
         <td style="text-align: center;">
-          <select class="select-control" style="padding: 4px 8px; font-size: 11px; width: auto;" onchange="cambiarAsistencia({{ e.id }}, this.value)">
-            <option value="Presente" {% if e.estado == 'Presente' %}selected{% endif %}>Presente</option>
-            <option value="Retardo" {% if e.estado == 'Retardo' %}selected{% endif %}>Retardo</option>
-            <option value="Ausente" {% if e.estado == 'Ausente' %}selected{% endif %}>Ausente</option>
-          </select>
+          <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
+            <select class="select-control" style="padding: 4px 8px; font-size: 11px; width: auto;" onchange="cambiarAsistencia({{ e.id }}, this.value)">
+              <option value="Presente" {% if e.estado == 'Presente' %}selected{% endif %}>Presente</option>
+              <option value="Retardo" {% if e.estado == 'Retardo' %}selected{% endif %}>Retardo</option>
+              <option value="Ausente" {% if e.estado in ['Ausente', 'Sin registro'] %}selected{% endif %}>Ausente</option>
+            </select>
+            {% if e.entrada != '—' and e.salida == '—' %}
+            <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:10px;" onclick="marcarSalidaEmpleado({{ e.id }})">Salida</button>
+            {% endif %}
+          </div>
         </td>
+        {% endif %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<!-- MODAL NUEVO EMPLEADO -->
+<!-- MIS SOLICITUDES DE HORAS EXTRA (CAJERO / ENCARGADO) -->
+{% if mi_empleado_id and mis_solicitudes %}
+<div class="card" style="margin-bottom: 22px;">
+  <div class="module-tag">MIS HORAS EXTRA · RN06</div>
+  <h2 style="font-size: 20px; margin-bottom: 12px;">Seguimiento de mis solicitudes</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>FECHA</th>
+        <th>HORAS</th>
+        <th>MOTIVO</th>
+        <th>MONTO</th>
+        <th>ESTADO</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for ms in mis_solicitudes %}
+      <tr>
+        <td>{{ ms.fecha }}</td>
+        <td><strong>{{ ms.horas }} h</strong></td>
+        <td>{{ ms.motivo }}</td>
+        <td>${{ "{:,.2f}".format(ms.monto) }}</td>
+        <td>
+          {% if ms.estado in ['Aprobada', 'Pagada'] %}
+          <span class="pill pill-green">{{ ms.estado }}</span>
+          {% elif ms.estado == 'Rechazada' %}
+          <span class="pill pill-red">Rechazada</span>
+          {% else %}
+          <span class="pill pill-amber">Pendiente de autorización</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- ADMINISTRACIÓN DE USUARIOS Y ROLES (RF14) -->
+{% if puede_ver_usuarios %}
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:10px;">
+    <div>
+      <div class="module-tag">SEGURIDAD Y ACCESO DIFERENCIADO · RF14</div>
+      <h2 style="font-size: 20px;">Usuarios y roles del sistema</h2>
+    </div>
+    {% if puede_gestionar_usuarios %}
+    <button type="button" class="btn btn-outline" onclick="abrirModalNuevoUsuario()">🔐 + Nuevo usuario</button>
+    {% endif %}
+  </div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>USUARIO</th>
+        <th>CORREO</th>
+        <th>SUCURSAL</th>
+        <th>ROL ASIGNADO</th>
+        {% if puede_gestionar_usuarios %}<th style="text-align:right;">CAMBIAR ROL</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in usuarios_lista %}
+      <tr>
+        <td><strong>{{ u.nombre }}</strong></td>
+        <td>{{ u.email }}</td>
+        <td>{{ u.sucursal_nombre }}</td>
+        <td><span class="pill pill-amber">{{ u.rol }}</span></td>
+        {% if puede_gestionar_usuarios %}
+        <td style="text-align:right;">
+          <select class="select-control" style="padding:4px 8px; font-size:11px; width:auto;" onchange="cambiarRolUsuario({{ u.id }}, this.value)">
+            {% for r_opt in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Cajero', 'Administración/RH'] %}
+            <option value="{{ r_opt }}" {% if u.rol == r_opt %}selected{% endif %}>{{ r_opt }}</option>
+            {% endfor %}
+          </select>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% if puede_crear_empleado %}
+<!-- MODAL NUEVO EMPLEADO (RF07) -->
 <div id="modalEmpleado" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">RECURSOS HUMANOS</div>
+    <div class="module-tag">RECURSOS HUMANOS · RF07</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Nuevo colaborador</h2>
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-      Registra un nuevo integrante en el equipo de Dulce Agonía.
-    </p>
-
     <form onsubmit="guardarNuevoEmpleado(event)">
-      <div style="margin-bottom: 14px;">
+      <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre completo</label>
         <input type="text" id="empNombre" class="input-control" placeholder="Ej. Roberto Sánchez" required />
       </div>
-
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Puesto</label>
-          <input type="text" id="empPuesto" class="input-control" placeholder="Ej. Maestro Panadero" required />
+          <input type="text" id="empPuesto" class="input-control" placeholder="Ej. Panadero / Cajero" required />
         </div>
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Área / Departamento</label>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Área (RF07)</label>
           <select id="empArea" class="select-control" required>
             <option value="Producción">Producción</option>
-            <option value="Centro-Oriente">Sucursal Centro-Oriente</option>
-            <option value="Las Palmas">Sucursal Las Palmas</option>
-            <option value="San Miguel">Sucursal San Miguel</option>
-            <option value="Villa Verde">Sucursal Villa Verde</option>
-            <option value="Distribución">Distribución y Logística</option>
+            <option value="Ventas">Ventas</option>
+            <option value="Distribución">Distribución</option>
+            <option value="Administración">Administración</option>
           </select>
         </div>
       </div>
-
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;">
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Sucursal asignada (opcional para planta)</label>
+        <select id="empSucursalId" class="select-control">
+          <option value="">Planta de producción / Oficinas</option>
+          {% for s in sucursales %}
+          <option value="{{ s.id }}">{{ s.nombre }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Salario quincenal ($)</label>
-          <input type="number" id="empSalario" class="input-control" value="6500" required />
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Salario semanal ($)</label>
+          <input type="number" id="empSalario" class="input-control" value="3200" required />
         </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Tarifa hora extra ($/h)</label>
           <input type="number" id="empTarifaExtra" class="input-control" value="120" required />
         </div>
       </div>
-
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalEmpleado()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Registrar colaborador</button>
@@ -147,70 +322,208 @@
     </form>
   </div>
 </div>
+{% endif %}
+
+{% if puede_solicitar_he %}
+<!-- MODAL SOLICITAR HORAS EXTRA (RF08 / RN06) -->
+<div id="modalHorasExtraPersonal" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:55; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:460px;">
+    <div class="module-tag">TIEMPO EXTRA · RN06</div>
+    <h2 style="font-size: 22px; margin-bottom: 6px;">Solicitar horas extra</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Queda pendiente hasta que el gerente del área la autorice.</p>
+    <form onsubmit="enviarSolicitudHorasExtra(event)">
+      {% if rol_actual != 'Cajero' %}
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Colaborador</label>
+        <select id="heEmpId" class="select-control" required>
+          {% for emp in empleados_todos %}
+          <option value="{{ emp.id }}" {% if mi_empleado_id == emp.id %}selected{% endif %}>{{ emp.nombre }} ({{ emp.puesto }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% else %}
+      <input type="hidden" id="heEmpId" value="{{ mi_empleado_id }}" />
+      {% endif %}
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Horas extra trabajadas</label>
+        <input type="number" step="0.5" min="0.5" id="heHoras" class="input-control" value="2.0" required />
+      </div>
+      <div style="margin-bottom: 18px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo</label>
+        <input type="text" id="heMotivo" class="input-control" placeholder="Ej. Cobertura por alta demanda en mostrador" required />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalHorasExtraPersonal()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Enviar solicitud</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if puede_gestionar_usuarios %}
+<!-- MODAL NUEVO USUARIO (RF14) -->
+<div id="modalNuevoUsuario" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:55; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:480px;">
+    <div class="module-tag">USUARIOS Y ROLES · RF14</div>
+    <h2 style="font-size: 22px; margin-bottom: 6px;">Crear cuenta de usuario</h2>
+    <form onsubmit="guardarNuevoUsuario(event)">
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre completo</label>
+        <input type="text" id="usrNombre" class="input-control" required />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Correo electrónico</label>
+          <input type="email" id="usrEmail" class="input-control" placeholder="nombre@dulceagonia.mx" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Contraseña inicial</label>
+          <input type="password" id="usrPassword" class="input-control" minlength="6" required />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rol del sistema</label>
+          <select id="usrRol" class="select-control" required>
+            <option value="Cajero">Cajero</option>
+            <option value="Encargado de sucursal">Encargado de sucursal</option>
+            <option value="Gerente de producción">Gerente de producción</option>
+            <option value="Administración/RH">Administración/RH</option>
+            <option value="Propietario">Propietario</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Empleado vinculado</label>
+          <select id="usrEmpleadoId" class="select-control">
+            <option value="">-- Ninguno --</option>
+            {% for emp in empleados_todos %}
+            <option value="{{ emp.id }}">{{ emp.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalNuevoUsuario()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Crear usuario</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
 <script>
-function abrirModalEmpleado() {
-  document.getElementById('modalEmpleado').style.display = 'grid';
-}
+const MI_EMPLEADO_ID = {{ mi_empleado_id|tojson }};
 
-function cerrarModalEmpleado() {
-  document.getElementById('modalEmpleado').style.display = 'none';
-}
+function abrirModalEmpleado() { document.getElementById('modalEmpleado').style.display = 'grid'; }
+function cerrarModalEmpleado() { document.getElementById('modalEmpleado').style.display = 'none'; }
+function abrirModalHorasExtraPersonal() { document.getElementById('modalHorasExtraPersonal').style.display = 'grid'; }
+function cerrarModalHorasExtraPersonal() { document.getElementById('modalHorasExtraPersonal').style.display = 'none'; }
+function abrirModalNuevoUsuario() { document.getElementById('modalNuevoUsuario').style.display = 'grid'; }
+function cerrarModalNuevoUsuario() { document.getElementById('modalNuevoUsuario').style.display = 'none'; }
 
 function filtrarEmpleados() {
   const q = document.getElementById('buscarEmpleado').value.toLowerCase().trim();
-  document.querySelectorAll('.fila-empleado').forEach(fila => {
-    const nombre = fila.dataset.nombre;
-    const area = fila.dataset.area;
-    fila.style.display = (!q || nombre.includes(q) || area.includes(q)) ? '' : 'none';
+  document.querySelectorAll('.fila-empleado').forEach(f => {
+    f.style.display = (!q || f.dataset.nombre.includes(q) || f.dataset.area.includes(q)) ? '' : 'none';
   });
 }
 
+async function marcarAsistenciaPropia(tipo) {
+  const resp = await fetch('/api/asistencia', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_empleado: MI_EMPLEADO_ID, tipo })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(data.error || 'No se pudo registrar asistencia.');
+}
+
+async function marcarSalidaEmpleado(empId) {
+  const resp = await fetch('/api/asistencia', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id_empleado: empId, tipo: 'salida' })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(data.error || 'Error al registrar salida.');
+}
+
 async function cambiarAsistencia(empleadoId, nuevoEstado) {
-  try {
-    const resp = await fetch('/api/personal/asistencias', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ empleado_id: empleadoId, estado: nuevoEstado })
-    });
-    if (resp.ok) {
-      window.location.reload();
-    } else {
-      alert('Error al actualizar asistencia.');
-    }
-  } catch (err) {
-    alert(`Error de conexión: ${err.message}`);
-  }
+  const resp = await fetch('/api/personal/asistencias', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ empleado_id: empleadoId, estado: nuevoEstado })
+  });
+  if (resp.ok) window.location.reload();
+  else { const d = await resp.json(); alert(d.error || 'Error al actualizar asistencia.'); }
 }
 
 async function guardarNuevoEmpleado(e) {
   e.preventDefault();
   const payload = {
-    nombre: document.getElementById('empNombre').value,
-    puesto: document.getElementById('empPuesto').value,
+    nombre: document.getElementById('empNombre').value.trim(),
+    puesto: document.getElementById('empPuesto').value.trim(),
     area: document.getElementById('empArea').value,
-    salario_quincenal: parseFloat(document.getElementById('empSalario').value),
+    sucursal_id: document.getElementById('empSucursalId').value || null,
+    salario_semanal: parseFloat(document.getElementById('empSalario').value),
     tarifa_hora_extra: parseFloat(document.getElementById('empTarifaExtra').value),
   };
+  const resp = await fetch('/api/personal/empleados', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) { alert(`Colaborador "${data.nombre}" registrado.`); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
 
-  try {
-    const resp = await fetch('/api/personal/empleados', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await resp.json();
-    if (resp.ok) {
-      alert(`Colaborador "${data.nombre}" registrado exitosamente.`);
-      window.location.reload();
-    } else {
-      alert(`Error: ${data.error || 'No se pudo guardar'}`);
-    }
-  } catch (err) {
-    alert(`Error de conexión: ${err.message}`);
-  }
+async function enviarSolicitudHorasExtra(e) {
+  e.preventDefault();
+  const payload = {
+    empleado_id: parseInt(document.getElementById('heEmpId').value),
+    horas: parseFloat(document.getElementById('heHoras').value),
+    motivo: document.getElementById('heMotivo').value.trim(),
+  };
+  const resp = await fetch('/api/nomina/solicitudes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) { alert(`Solicitud enviada por $${data.monto.toFixed(2)}. Pendiente de autorización gerencial (RN06).`); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
+
+async function resolverHorasExtra(id, accion) {
+  if (accion === 'rechazar' && !confirm('¿Rechazar esta solicitud de horas extra?')) return;
+  const resp = await fetch(`/api/nomina/solicitudes/${id}/${accion}`, { method: 'POST', headers: { 'Content-Type': 'application/json' } });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
+
+async function guardarNuevoUsuario(e) {
+  e.preventDefault();
+  const payload = {
+    nombre: document.getElementById('usrNombre').value.trim(),
+    email: document.getElementById('usrEmail').value.trim(),
+    password: document.getElementById('usrPassword').value,
+    rol: document.getElementById('usrRol').value,
+    empleado_id: document.getElementById('usrEmpleadoId').value || null,
+  };
+  const resp = await fetch('/api/usuarios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
+
+async function cambiarRolUsuario(uid, nuevoRol) {
+  const resp = await fetch(`/api/usuarios/${uid}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rol: nuevoRol })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
 }
 </script>
 {% endblock %}

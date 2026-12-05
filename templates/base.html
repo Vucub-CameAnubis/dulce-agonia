@@ -22,7 +22,7 @@
 
         <div class="nav-group-label">OPERACIÓN Y GERENCIA</div>
         <ul class="nav-list">
-          {% if session.get('rol') in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Administración/RH'] %}
           <li>
             <a href="{{ url_for('resumen') }}" class="nav-link {% if active_page == 'resumen' %}active{% endif %}">
               <span class="nav-link-left">⊞ Resumen</span>
@@ -30,7 +30,7 @@
           </li>
           {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Cajero'] or session.get('user_role') in ['admin', 'cajero', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Encargado de sucursal', 'Cajero'] %}
           <li>
             <a href="{{ url_for('ventas_pos') }}" class="nav-link {% if active_page == 'ventas' %}active{% endif %}">
               <span class="nav-link-left">🛒 Punto de Venta</span>
@@ -38,12 +38,15 @@
           </li>
           {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Encargado de sucursal', 'Administración/RH'] %}
           <li>
             <a href="{{ url_for('sucursales') }}" class="nav-link {% if active_page == 'sucursales' %}active{% endif %}">
               <span class="nav-link-left">🏪 Sucursales</span>
             </a>
           </li>
+          {% endif %}
+
+          {% if rol_actual in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Administración/RH'] %}
           <li>
             <a href="{{ url_for('reportes') }}" class="nav-link {% if active_page == 'reportes' %}active{% endif %}">
               <span class="nav-link-left">📊 Reportes</span>
@@ -51,31 +54,32 @@
           </li>
           {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Gerente de producción'] or session.get('user_role') in ['admin', 'panadero', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Gerente de producción'] %}
           <li>
             <a href="{{ url_for('recetas') }}" class="nav-link {% if active_page == 'recetas' %}active{% endif %}">
-              <span class="nav-link-left">🥐 Recetas</span>
+              <span class="nav-link-left">🥐 Productos y Recetas</span>
             </a>
           </li>
           {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Gerente de producción', 'Encargado de sucursal'] or session.get('user_role') in ['admin', 'panadero', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Gerente de producción', 'Encargado de sucursal'] %}
           <li>
             <a href="{{ url_for('produccion') }}" class="nav-link {% if active_page == 'produccion' %}active{% endif %}">
-              <span class="nav-link-left">📦 Producción</span>
+              <span class="nav-link-left">📦 Producción e Insumos</span>
             </a>
           </li>
           {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Administración/RH', 'Encargado de sucursal'] or session.get('user_role') in ['admin', 'propietario'] %}
           <li>
             <a href="{{ url_for('personal') }}" class="nav-link {% if active_page == 'personal' %}active{% endif %}">
-              <span class="nav-link-left">👥 Personal</span>
+              <span class="nav-link-left">👥 {% if rol_actual == 'Cajero' %}Mi Asistencia{% else %}Personal y Asistencia{% endif %}</span>
+              {% if rol_actual == 'Gerente de producción' and solicitudes_pendientes_count > 0 %}
+              <span class="badge-count">{{ solicitudes_pendientes_count }}</span>
+              {% endif %}
             </a>
           </li>
-          {% endif %}
 
-          {% if session.get('rol') in ['Propietario', 'Administración/RH'] or session.get('user_role') in ['admin', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Administración/RH'] %}
           <li>
             <a href="{{ url_for('nomina') }}" class="nav-link {% if active_page == 'nomina' %}active{% endif %}">
               <span class="nav-link-left">🕒 Nómina</span>
@@ -171,7 +175,7 @@
             </div>
           </div>
 
-          {% if session.get('rol') in ['Propietario', 'Encargado de sucursal', 'Cajero'] or session.get('user_role') in ['admin', 'cajero', 'propietario'] %}
+          {% if rol_actual in ['Propietario', 'Encargado de sucursal', 'Cajero'] %}
           <a href="{{ url_for('ventas_pos') }}" class="btn btn-primary">+ Nueva venta</a>
           {% endif %}
         </div>

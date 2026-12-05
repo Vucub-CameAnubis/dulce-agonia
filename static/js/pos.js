@@ -170,10 +170,13 @@ async function guardarCorteCaja() {
     const data = await resp.json();
     if (resp.ok) {
       const signo = data.diferencia >= 0 ? '+' : '';
-      alert(`Corte de caja registrado con éxito.\n` +
+      const avisoInv = data.requiere_investigacion
+        ? '\n\n⚠️ AVISO (RN03): Existe diferencia en el arqueo. Se registró para investigación.'
+        : '\n\n✓ Caja cuadrada. Las ventas del turno quedaron bloqueadas (RNF08).';
+      alert(`Corte de caja #${data.corte_id} registrado con éxito.\n` +
             `Esperado en sistema: $${data.esperado.toFixed(2)}\n` +
             `Contado en físico:  $${data.contado.toFixed(2)}\n` +
-            `Diferencia:         ${signo}$${data.diferencia.toFixed(2)}`);
+            `Diferencia:         ${signo}$${data.diferencia.toFixed(2)}${avisoInv}`);
       cerrarModalCorte();
       window.location.reload();
     } else {
@@ -181,6 +184,45 @@ async function guardarCorteCaja() {
     }
   } catch (err) {
     alert(`Error de conexión con el servidor: ${err.message}`);
+  }
+}
+
+function abrirModalCorregirVenta(id, total, metodo) {
+  document.getElementById('corrVentaId').value = id;
+  document.getElementById('corrVentaFolio').textContent = `#${String(id).padStart(4, '0')}`;
+  document.getElementById('corrVentaTotal').value = Number(total).toFixed(2);
+  document.getElementById('corrVentaMetodo').value = metodo || 'Efectivo';
+  document.getElementById('corrVentaMotivo').value = '';
+  document.getElementById('modalCorregirVenta').style.display = 'grid';
+}
+
+function cerrarModalCorregirVenta() {
+  const m = document.getElementById('modalCorregirVenta');
+  if (m) m.style.display = 'none';
+}
+
+async function guardarCorreccionVenta(e) {
+  e.preventDefault();
+  const id = document.getElementById('corrVentaId').value;
+  const total = parseFloat(document.getElementById('corrVentaTotal').value);
+  const metodo_pago = document.getElementById('corrVentaMetodo').value;
+  const motivo = document.getElementById('corrVentaMotivo').value.trim();
+
+  try {
+    const resp = await fetch(`/api/ventas/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ total, metodo_pago, motivo })
+    });
+    const data = await resp.json();
+    if (resp.ok) {
+      alert(`Venta #${String(id).padStart(4, '0')} corregida correctamente.\n${data.nota}`);
+      window.location.reload();
+    } else {
+      alert(`Error: ${data.error || 'No se pudo corregir la venta'}`);
+    }
+  } catch (err) {
+    alert(`Error de conexión: ${err.message}`);
   }
 }
 

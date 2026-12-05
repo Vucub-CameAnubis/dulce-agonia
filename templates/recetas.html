@@ -1,103 +1,206 @@
 {% extends "base.html" %}
 {% set active_page = 'recetas' %}
-{% block title %}Catálogo de Recetas · Dulce Agonía{% endblock %}
+{% block title %}Productos y Recetas · Dulce Agonía{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN</div>
-    <h1 class="page-title">Catálogo de recetas</h1>
-    <p class="page-subtitle">Estandariza ingredientes, rendimientos, costos y procesos de elaboración.</p>
+    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN (RF10 / RN08)</div>
+    <h1 class="page-title">Catálogo de productos y recetas</h1>
+    <p class="page-subtitle">Administra productos de mostrador, fórmulas maestras y especificaciones de productos estrella para franquicias.</p>
   </div>
-  {% if session.get('rol') == 'Gerente de producción' %}
-  <button class="btn btn-primary" onclick="abrirModalReceta()">+ Nueva receta</button>
+  {% if rol_actual == 'Gerente de producción' %}
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <button class="btn btn-outline" onclick="abrirModalNuevoProducto()">+ Nuevo producto</button>
+    <button class="btn btn-primary" onclick="abrirModalReceta()">+ Nueva receta</button>
+  </div>
   {% else %}
-  <span class="pill pill-amber" style="font-size: 12px; padding: 8px 12px;">🔒 Creación reservada a Gerente de producción</span>
+  <span class="pill pill-amber" style="font-size: 12px; padding: 8px 12px;">🔒 Edición reservada a Gerente de producción (RN08)</span>
   {% endif %}
 </div>
 
-{% if session.get('rol') != 'Gerente de producción' %}
+{% if rol_actual != 'Gerente de producción' %}
 <div style="background: var(--amber-soft); border: 1px solid var(--amber-active); color: var(--amber-text); padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
   <span style="font-size: 16px;">🔒</span>
-  <span><strong>Catálogo protegido:</strong> Las recetas y especificaciones de los productos estrella solo pueden ser creadas o modificadas por el <strong>Gerente de producción</strong>. Tu sesión actual (<em>{{ session.get('user_role_label', session.get('rol', 'Sin rol')) }}</em>) está en modo de solo lectura.</span>
+  <span><strong>Catálogo protegido (RN08):</strong> Las recetas y especificaciones de los productos estrella solo pueden ser creadas o modificadas por el <strong>Gerente de producción</strong>. Tu sesión actual (<em>{{ session.get('user_role_label', rol_actual) }}</em>) está en modo de solo lectura.</span>
 </div>
 {% endif %}
 
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; gap: 12px; flex-wrap:wrap;">
-  <div style="display:flex; gap: 12px; flex:1; max-width: 520px;">
-    <input type="text" id="buscarReceta" class="input-control" placeholder="🔍 Buscar receta..." oninput="filtrarRecetas()" />
-    <select id="filtroCategoria" class="select-control" style="width: 210px;" onchange="filtrarRecetas()">
-      <option value="todos">Todas las categorías</option>
-      <option value="Producto estrella">Producto estrella</option>
-      <option value="Pan dulce">Pan dulce</option>
-      <option value="Pan blanco">Pan blanco</option>
-      <option value="Repostería">Repostería</option>
-    </select>
-  </div>
-  <span style="font-size: 12px; color: var(--text-muted);"><strong id="totalRecetasVisibles">{{ recetas|length }}</strong> recetas registradas</span>
+<!-- PESTAÑAS: RECETAS | CATÁLOGO DE PRODUCTOS -->
+<div style="display:flex; gap:8px; margin-bottom: 18px;">
+  <button type="button" id="btnTabRecetas" class="btn btn-primary" onclick="cambiarTabCatalogo('recetas')">🥐 Recetas y fórmulas ({{ recetas|length }})</button>
+  <button type="button" id="btnTabProductos" class="btn btn-outline" onclick="cambiarTabCatalogo('productos')">🏷️ Catálogo de productos ({{ productos|length }})</button>
 </div>
 
-<div class="card">
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>RECETA</th>
-        <th>PRODUCTO VINCULADO</th>
-        <th>RENDIMIENTO</th>
-        <th>INGREDIENTES</th>
-        <th>COSTO / LOTE</th>
-        <th>ESTADO</th>
-        <th style="text-align: right;">ACCIONES</th>
-      </tr>
-    </thead>
-    <tbody id="tablaRecetas">
-      {% for r in recetas %}
-      <tr class="fila-receta" data-nombre="{{ r.nombre|lower }}" data-categoria="{{ r.categoria }}">
-        <td>
-          <div style="display:flex; align-items:center; gap: 12px;">
-            <div class="kpi-icon amber">🥐</div>
-            <div>
-              <strong>{{ r.nombre }}</strong>
-              <div style="font-size: 11px; color: var(--text-muted);">{{ r.categoria }}</div>
+<!-- ================= VISTA 1: RECETAS ================= -->
+<div id="seccionRecetas">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; gap: 12px; flex-wrap:wrap;">
+    <div style="display:flex; gap: 12px; flex:1; max-width: 520px;">
+      <input type="text" id="buscarReceta" class="input-control" placeholder="🔍 Buscar receta..." oninput="filtrarRecetas()" />
+      <select id="filtroCategoria" class="select-control" style="width: 210px;" onchange="filtrarRecetas()">
+        <option value="todos">Todas las categorías</option>
+        <option value="Producto estrella">Producto estrella</option>
+        <option value="Pan dulce">Pan dulce</option>
+        <option value="Pan blanco">Pan blanco</option>
+        <option value="Repostería">Repostería</option>
+      </select>
+    </div>
+    <span style="font-size: 12px; color: var(--text-muted);"><strong id="totalRecetasVisibles">{{ recetas|length }}</strong> recetas registradas</span>
+  </div>
+
+  <div class="card">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>RECETA Y ESPECIFICACIÓN</th>
+          <th>PRODUCTO VINCULADO</th>
+          <th>RENDIMIENTO</th>
+          <th>INGREDIENTES</th>
+          <th>COSTO / LOTE</th>
+          <th>ESTADO</th>
+          <th style="text-align: right;">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody id="tablaRecetas">
+        {% for r in recetas %}
+        <tr class="fila-receta" data-nombre="{{ r.nombre|lower }}" data-categoria="{{ r.categoria }}">
+          <td>
+            <div style="display:flex; align-items:center; gap: 12px;">
+              <div class="kpi-icon amber">🥐</div>
+              <div>
+                <strong>{{ r.nombre }}</strong>
+                <div style="font-size: 11px; color: var(--text-muted);">{{ r.categoria }}</div>
+                {% if r.especificaciones %}
+                <div style="font-size: 11px; color: var(--green-primary); margin-top:2px;">{{ r.especificaciones }}</div>
+                {% endif %}
+              </div>
             </div>
-          </div>
-        </td>
-        <td>
-          {% if r.producto_vinculado %}
-            <span style="font-size: 13px;">{{ r.producto_vinculado }}</span>
-          {% else %}
-            <span style="font-size: 11px; color: var(--text-muted);">Sin vincular</span>
-          {% endif %}
-        </td>
-        <td>{{ r.rendimiento }}</td>
-        <td><span class="pill pill-amber" style="font-size: 11px;">{{ r.num_ingredientes }} ingredientes</span></td>
-        <td><strong>${{ "{:,.2f}".format(r.costo_lote) }}</strong></td>
-        <td>
-          {% if r.estado == 'Activa' %}
-            <span class="pill pill-green">Activa</span>
-          {% else %}
-            <span class="pill pill-gray">Borrador</span>
-          {% endif %}
-        </td>
-        <td style="text-align: right;">
-          {% if session.get('rol') == 'Gerente de producción' %}
-          <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-radius: 6px;" onclick="abrirModalEditarReceta({{ r.id }})">
-            ✏️ Editar
-          </button>
-          {% else %}
-          <span style="font-size: 11px; color: var(--text-muted);">Solo lectura</span>
-          {% endif %}
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+          </td>
+          <td>
+            {% if r.producto_vinculado %}
+              <span style="font-size: 13px;">{{ r.producto_vinculado }}</span>
+            {% else %}
+              <span style="font-size: 11px; color: var(--text-muted);">Sin vincular</span>
+            {% endif %}
+          </td>
+          <td>{{ r.rendimiento }}</td>
+          <td><span class="pill pill-amber" style="font-size: 11px;">{{ r.num_ingredientes }} ingredientes</span></td>
+          <td><strong>${{ "{:,.2f}".format(r.costo_lote) }}</strong></td>
+          <td>
+            {% if r.estado == 'Activa' %}
+              <span class="pill pill-green">Activa</span>
+            {% else %}
+              <span class="pill pill-gray">Borrador</span>
+            {% endif %}
+          </td>
+          <td style="text-align: right;">
+            {% if rol_actual == 'Gerente de producción' %}
+            <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-radius: 6px;" onclick="abrirModalEditarReceta({{ r.id }})">
+              ✏️ Editar
+            </button>
+            {% else %}
+            <span style="font-size: 11px; color: var(--text-muted);">Solo lectura</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ================= VISTA 2: CATÁLOGO DE PRODUCTOS (RF10) ================= -->
+<div id="seccionProductos" style="display:none;">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div>
+        <div class="module-tag">CATÁLOGO DE VENTA (RF10)</div>
+        <h2 style="font-size: 20px;">Productos registrados y especificaciones de franquicia</h2>
+      </div>
+      {% if rol_actual == 'Gerente de producción' %}
+      <button type="button" class="btn btn-primary" onclick="abrirModalNuevoProducto()">+ Nuevo producto</button>
+      {% endif %}
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>PRODUCTO</th>
+          <th>TIPO / CATEGORÍA</th>
+          <th>PRECIO UNITARIO</th>
+          <th>STOCK MOSTRADOR</th>
+          <th>ESPECIFICACIONES</th>
+          <th style="text-align:right;">ACCIONES</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in productos %}
+        <tr>
+          <td><strong>{{ p.nombre }}</strong></td>
+          <td><span class="pill {% if p.categoria == 'Producto estrella' %}pill-green{% else %}pill-amber{% endif %}">{{ p.categoria }}</span></td>
+          <td><strong>${{ "{:,.2f}".format(p.precio) }}</strong></td>
+          <td>{{ p.stock }} pzas.</td>
+          <td style="font-size:12px; color:var(--text-muted); max-width:260px;">{{ p.especificaciones or 'Estándar de panadería' }}</td>
+          <td style="text-align:right;">
+            {% if rol_actual == 'Gerente de producción' %}
+            <button type="button" class="btn btn-outline" style="padding:4px 10px; font-size:12px;" onclick='abrirModalEditarProducto({{ p|tojson }})'>✏️ Editar</button>
+            {% else %}
+            <span style="font-size:11px; color:var(--text-muted);">Solo lectura</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MODAL PRODUCTO (CREAR / EDITAR) -->
+<div id="modalProducto" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:60; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:500px;">
+    <div class="module-tag">CATÁLOGO DE PRODUCTOS · RF10</div>
+    <h2 id="tituloModalProducto" style="font-size: 22px; margin-bottom: 6px;">Registrar nuevo producto</h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Define nombre, tipo, precio y especificaciones (incluyendo productos estrella para franquicias).</p>
+    <form onsubmit="guardarProducto(event)">
+      <input type="hidden" id="prodIdEdit" />
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre del producto</label>
+        <input type="text" id="prodNombre" class="input-control" placeholder="Ej. Cuerno relleno de zarzamora" required />
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Tipo / Categoría</label>
+          <select id="prodCategoria" class="select-control" required>
+            <option value="Producto estrella">Producto estrella</option>
+            <option value="Pan dulce">Pan dulce</option>
+            <option value="Pan blanco">Pan blanco</option>
+            <option value="Repostería">Repostería</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Precio ($)</label>
+          <input type="number" step="0.50" min="0.50" id="prodPrecio" class="input-control" value="25.00" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Stock inicial</label>
+          <input type="number" min="0" id="prodStock" class="input-control" value="20" required />
+        </div>
+      </div>
+      <div style="margin-bottom: 18px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificaciones (estándar de calidad / franquicia)</label>
+        <input type="text" id="prodEspec" class="input-control" placeholder="Ej. Peso 85g, 28g relleno artesanal, horneado a 185°C" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalProducto()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar producto</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- MODAL NUEVA RECETA -->
 <div id="modalReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px; overflow-y:auto;">
   <div class="card" style="width:100%; max-width:520px; margin:auto;">
-    <div class="module-tag">ESTANDARIZACIÓN</div>
+    <div class="module-tag">ESTANDARIZACIÓN · RN08</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva receta</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
       Define la fórmula para producción y cálculo de costos.
@@ -113,10 +216,10 @@
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Categoría</label>
           <select id="recetaCategoria" class="select-control" required>
+            <option value="Producto estrella">Producto estrella</option>
             <option value="Pan dulce">Pan dulce</option>
             <option value="Pan blanco">Pan blanco</option>
             <option value="Repostería">Repostería</option>
-            <option value="Producto estrella">Producto estrella</option>
           </select>
         </div>
         <div>
@@ -128,7 +231,7 @@
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Costo estimado / lote ($)</label>
-          <input type="number" step="0.50" id="recetaCosto" class="input-control" placeholder="Ej. 45.00" value="35.00" />
+          <input type="number" step="0.50" id="recetaCosto" class="input-control" value="35.00" />
         </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado inicial</label>
@@ -139,17 +242,19 @@
         </div>
       </div>
 
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificación técnica / franquicia</label>
+        <input type="text" id="recetaEspec" class="input-control" placeholder="Ej. Temperatura 185°C · 18 min · estándar franquicia" />
+      </div>
+
       <div style="margin-bottom: 20px;">
-        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta (opcional)</label>
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta</label>
         <select id="recetaProductoId" class="select-control">
           <option value="">-- Sin vincular directamente --</option>
           {% for p in productos %}
           <option value="{{ p.id }}">{{ p.nombre }}</option>
           {% endfor %}
         </select>
-        <span style="font-size: 11px; color: var(--text-muted); display:block; margin-top: 4px;">
-          Al elaborar lotes de esta receta, se sumará stock al producto seleccionado.
-        </span>
       </div>
 
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
@@ -165,14 +270,11 @@
   <div class="card" style="width:100%; max-width:640px; max-height:92vh; overflow-y:auto; margin:auto;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
       <div>
-        <div class="module-tag">MODIFICAR FÓRMULA</div>
+        <div class="module-tag">MODIFICAR FÓRMULA · RN08</div>
         <h2 style="font-size: 22px; margin-top: 4px;">Editar Receta</h2>
       </div>
       <button type="button" onclick="cerrarModalEditarReceta()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
     </div>
-    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-      Actualiza los datos básicos, el rendimiento y los insumos requeridos por lote.
-    </p>
 
     <form id="formEditarReceta" onsubmit="guardarEdicionReceta(event)">
       <input type="hidden" id="editRecetaId" />
@@ -186,10 +288,10 @@
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Categoría</label>
           <select id="editRecetaCategoria" class="select-control" required>
+            <option value="Producto estrella">Producto estrella</option>
             <option value="Pan dulce">Pan dulce</option>
             <option value="Pan blanco">Pan blanco</option>
             <option value="Repostería">Repostería</option>
-            <option value="Producto estrella">Producto estrella</option>
           </select>
         </div>
         <div>
@@ -215,20 +317,21 @@
         </div>
       </div>
 
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificaciones técnicas (franquicias)</label>
+        <input type="text" id="editRecetaEspec" class="input-control" />
+      </div>
+
       <div style="margin-bottom: 18px;">
-        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta (mostrador)</label>
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta</label>
         <select id="editRecetaProductoId" class="select-control">
           <option value="">-- Sin vincular directamente --</option>
           {% for p in productos %}
           <option value="{{ p.id }}">{{ p.nombre }}</option>
           {% endfor %}
         </select>
-        <span style="font-size: 11px; color: var(--text-muted); display:block; margin-top: 4px;">
-          Al ordenar producción de esta receta, se sumarán piezas automáticamente a este producto.
-        </span>
       </div>
 
-      <!-- SECCIÓN INGREDIENTES DE LA RECETA -->
       <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
           <div>
@@ -241,13 +344,9 @@
             + Agregar insumo
           </button>
         </div>
-
-        <div id="contenedorIngredientesEdit" style="display:flex; flex-direction:column; gap:8px;">
-          <!-- Filas dinámicas -->
-        </div>
-
+        <div id="contenedorIngredientesEdit" style="display:flex; flex-direction:column; gap:8px;"></div>
         <div id="sinIngredientesMsg" style="display:none; text-align:center; padding:18px; color:var(--text-muted); font-size:12px; background:var(--bg-soft); border-radius:8px;">
-          Esta receta aún no tiene ingredientes asignados. Haz clic en <strong>+ Agregar insumo</strong> para añadirlos.
+          Esta receta aún no tiene ingredientes asignados. Haz clic en <strong>+ Agregar insumo</strong>.
         </div>
       </div>
 
@@ -268,142 +367,145 @@
 {% block scripts %}
 <script>
 const catalogoInsumos = {{ insumos|tojson }};
-const ES_GERENTE_PRODUCCION = {{ 'true' if session.get('rol') == 'Gerente de producción' else 'false' }};
+const ES_GERENTE_PRODUCCION = {{ 'true' if rol_actual == 'Gerente de producción' else 'false' }};
+
+function cambiarTabCatalogo(tab) {
+  document.getElementById('btnTabRecetas').className = tab === 'recetas' ? 'btn btn-primary' : 'btn btn-outline';
+  document.getElementById('btnTabProductos').className = tab === 'productos' ? 'btn btn-primary' : 'btn btn-outline';
+  document.getElementById('seccionRecetas').style.display = tab === 'recetas' ? 'block' : 'none';
+  document.getElementById('seccionProductos').style.display = tab === 'productos' ? 'block' : 'none';
+}
+
+function abrirModalNuevoProducto() {
+  if (!ES_GERENTE_PRODUCCION) return;
+  document.getElementById('prodIdEdit').value = '';
+  document.getElementById('tituloModalProducto').textContent = 'Registrar nuevo producto';
+  document.getElementById('prodNombre').value = '';
+  document.getElementById('prodCategoria').value = 'Producto estrella';
+  document.getElementById('prodPrecio').value = '25.00';
+  document.getElementById('prodStock').value = '20';
+  document.getElementById('prodEspec').value = '';
+  document.getElementById('modalProducto').style.display = 'grid';
+}
+
+function abrirModalEditarProducto(p) {
+  if (!ES_GERENTE_PRODUCCION) return;
+  document.getElementById('prodIdEdit').value = p.id;
+  document.getElementById('tituloModalProducto').textContent = 'Editar producto';
+  document.getElementById('prodNombre').value = p.nombre;
+  document.getElementById('prodCategoria').value = p.categoria;
+  document.getElementById('prodPrecio').value = p.precio;
+  document.getElementById('prodStock').value = p.stock;
+  document.getElementById('prodEspec').value = p.especificaciones || '';
+  document.getElementById('modalProducto').style.display = 'grid';
+}
+
+function cerrarModalProducto() {
+  document.getElementById('modalProducto').style.display = 'none';
+}
+
+async function guardarProducto(e) {
+  e.preventDefault();
+  const id = document.getElementById('prodIdEdit').value;
+  const payload = {
+    nombre: document.getElementById('prodNombre').value.trim(),
+    categoria: document.getElementById('prodCategoria').value,
+    precio: parseFloat(document.getElementById('prodPrecio').value),
+    stock: parseInt(document.getElementById('prodStock').value),
+    especificaciones: document.getElementById('prodEspec').value.trim(),
+  };
+  const url = id ? `/api/productos/${id}` : '/api/productos';
+  const method = id ? 'PUT' : 'POST';
+  const resp = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) {
+    alert(id ? 'Producto actualizado correctamente.' : 'Producto registrado en el catálogo.');
+    window.location.reload();
+  } else {
+    alert(`Error: ${data.error || 'No se pudo guardar'}`);
+  }
+}
 
 function abrirModalReceta() {
-  if (!ES_GERENTE_PRODUCCION) {
-    alert('Acceso restringido: Solo el Gerente de producción puede crear recetas.');
-    return;
-  }
+  if (!ES_GERENTE_PRODUCCION) return;
   document.getElementById('modalReceta').style.display = 'grid';
 }
-
-function cerrarModalReceta() {
-  document.getElementById('modalReceta').style.display = 'none';
-}
-
-function cerrarModalEditarReceta() {
-  document.getElementById('modalEditarReceta').style.display = 'none';
-}
+function cerrarModalReceta() { document.getElementById('modalReceta').style.display = 'none'; }
+function cerrarModalEditarReceta() { document.getElementById('modalEditarReceta').style.display = 'none'; }
 
 function filtrarRecetas() {
   const q = document.getElementById('buscarReceta').value.toLowerCase().trim();
   const cat = document.getElementById('filtroCategoria').value;
   let visibles = 0;
-
   document.querySelectorAll('.fila-receta').forEach(fila => {
-    const nombre = fila.dataset.nombre;
-    const categoria = fila.dataset.categoria;
-    const coincideTexto = !q || nombre.includes(q);
-    const coincideCat = cat === 'todos' || categoria === cat;
-
-    if (coincideTexto && coincideCat) {
-      fila.style.display = '';
-      visibles++;
-    } else {
-      fila.style.display = 'none';
-    }
+    const ok = (!q || fila.dataset.nombre.includes(q)) && (cat === 'todos' || fila.dataset.categoria === cat);
+    fila.style.display = ok ? '' : 'none';
+    if (ok) visibles++;
   });
-
   document.getElementById('totalRecetasVisibles').textContent = visibles;
 }
 
 async function abrirModalEditarReceta(id) {
-  if (!ES_GERENTE_PRODUCCION) {
-    alert('Acceso restringido: Solo el Gerente de producción puede modificar recetas.');
-    return;
+  if (!ES_GERENTE_PRODUCCION) return;
+  const resp = await fetch(`/api/recetas/${id}`);
+  if (!resp.ok) { alert('No se pudo cargar la receta.'); return; }
+  const r = await resp.json();
+  document.getElementById('editRecetaId').value = r.id;
+  document.getElementById('editRecetaNombre').value = r.nombre;
+  document.getElementById('editRecetaCategoria').value = r.categoria;
+  document.getElementById('editRecetaRendimiento').value = r.rendimiento_piezas;
+  document.getElementById('editRecetaCosto').value = r.costo_lote.toFixed(2);
+  document.getElementById('editRecetaEstado').value = r.estado;
+  document.getElementById('editRecetaEspec').value = r.especificaciones || '';
+  document.getElementById('editRecetaProductoId').value = r.producto_id || '';
+  const cont = document.getElementById('contenedorIngredientesEdit');
+  cont.innerHTML = '';
+  if (r.ingredientes && r.ingredientes.length > 0) {
+    document.getElementById('sinIngredientesMsg').style.display = 'none';
+    r.ingredientes.forEach(ing => agregarFilaIngredienteEdit(ing.insumo_id, ing.cantidad));
+  } else {
+    document.getElementById('sinIngredientesMsg').style.display = 'block';
   }
-  try {
-    const resp = await fetch(`/api/recetas/${id}`);
-    if (!resp.ok) {
-      alert('No se pudo cargar la información de la receta.');
-      return;
-    }
-    const r = await resp.json();
-
-    document.getElementById('editRecetaId').value = r.id;
-    document.getElementById('editRecetaNombre').value = r.nombre;
-    document.getElementById('editRecetaCategoria').value = r.categoria;
-    document.getElementById('editRecetaRendimiento').value = r.rendimiento_piezas;
-    document.getElementById('editRecetaCosto').value = r.costo_lote.toFixed(2);
-    document.getElementById('editRecetaEstado').value = r.estado;
-    document.getElementById('editRecetaProductoId').value = r.producto_id ? r.producto_id : '';
-
-    const contenedor = document.getElementById('contenedorIngredientesEdit');
-    contenedor.innerHTML = '';
-
-    if (r.ingredientes && r.ingredientes.length > 0) {
-      document.getElementById('sinIngredientesMsg').style.display = 'none';
-      r.ingredientes.forEach(ing => {
-        agregarFilaIngredienteEdit(ing.insumo_id, ing.cantidad);
-      });
-    } else {
-      document.getElementById('sinIngredientesMsg').style.display = 'block';
-    }
-
-    document.getElementById('modalEditarReceta').style.display = 'grid';
-  } catch (err) {
-    alert(`Error de red al consultar receta: ${err.message}`);
-  }
+  document.getElementById('modalEditarReceta').style.display = 'grid';
 }
 
 function agregarFilaIngredienteEdit(insumoId = null, cantidad = 1.0) {
   document.getElementById('sinIngredientesMsg').style.display = 'none';
-  const contenedor = document.getElementById('contenedorIngredientesEdit');
-
+  const cont = document.getElementById('contenedorIngredientesEdit');
   const fila = document.createElement('div');
   fila.className = 'fila-ingrediente-edit';
-  fila.style.display = 'grid';
-  fila.style.gridTemplateColumns = '2fr 1fr auto auto';
-  fila.style.gap = '8px';
-  fila.style.alignItems = 'center';
-
+  fila.style.cssText = 'display:grid; grid-template-columns:2fr 1fr auto auto; gap:8px; align-items:center;';
   let opciones = '<option value="">-- Seleccionar insumo --</option>';
   catalogoInsumos.forEach(ins => {
-    const selected = (insumoId && ins.id === insumoId) ? 'selected' : '';
-    opciones += `<option value="${ins.id}" data-unidad="${ins.unidad_medida}" data-costo="${ins.costo_unitario}" ${selected}>${ins.nombre} (${ins.unidad_medida})</option>`;
+    const sel = (insumoId && ins.id === insumoId) ? 'selected' : '';
+    opciones += `<option value="${ins.id}" data-unidad="${ins.unidad_medida}" data-costo="${ins.costo_unitario}" ${sel}>${ins.nombre} (${ins.unidad_medida})</option>`;
   });
-
   fila.innerHTML = `
-    <select class="select-control sel-insumo" onchange="actualizarUnidadFila(this)" required>
-      ${opciones}
-    </select>
+    <select class="select-control sel-insumo" onchange="actualizarUnidadFila(this)" required>${opciones}</select>
     <div style="display:flex; align-items:center; gap:4px;">
       <input type="number" step="0.01" min="0.01" class="input-control inp-cantidad" value="${cantidad}" oninput="recalcularCostoPorIngredientes()" required />
       <span class="lbl-unidad" style="font-size:11px; color:var(--text-muted); min-width:24px;">kg</span>
     </div>
     <span class="lbl-subtotal" style="font-size:12px; font-weight:600; min-width:60px; text-align:right;">$0.00</span>
-    <button type="button" class="btn" style="padding:6px 8px; background:var(--terracotta-soft); color:var(--terracotta); border-radius:6px;" onclick="eliminarFilaIngrediente(this)" title="Quitar insumo">✕</button>
+    <button type="button" class="btn" style="padding:6px 8px; background:var(--terracotta-soft); color:var(--terracotta); border-radius:6px;" onclick="eliminarFilaIngrediente(this)">✕</button>
   `;
-
-  contenedor.appendChild(fila);
-  const sel = fila.querySelector('.sel-insumo');
-  actualizarUnidadFila(sel);
+  cont.appendChild(fila);
+  actualizarUnidadFila(fila.querySelector('.sel-insumo'));
 }
 
 function actualizarUnidadFila(selectEl) {
   const fila = selectEl.closest('.fila-ingrediente-edit');
   const opt = selectEl.options[selectEl.selectedIndex];
-  const unidadSpan = fila.querySelector('.lbl-unidad');
-  const subtotalSpan = fila.querySelector('.lbl-subtotal');
-  const cantInput = fila.querySelector('.inp-cantidad');
-
   if (opt && opt.dataset.unidad) {
-    unidadSpan.textContent = opt.dataset.unidad;
-    const costoUnit = parseFloat(opt.dataset.costo) || 0;
-    const cant = parseFloat(cantInput.value) || 0;
-    subtotalSpan.textContent = `$${(costoUnit * cant).toFixed(2)}`;
-  } else {
-    unidadSpan.textContent = '-';
-    subtotalSpan.textContent = '$0.00';
+    fila.querySelector('.lbl-unidad').textContent = opt.dataset.unidad;
+    const sub = (parseFloat(opt.dataset.costo) || 0) * (parseFloat(fila.querySelector('.inp-cantidad').value) || 0);
+    fila.querySelector('.lbl-subtotal').textContent = `$${sub.toFixed(2)}`;
   }
 }
 
 function eliminarFilaIngrediente(btn) {
-  const fila = btn.closest('.fila-ingrediente-edit');
-  fila.remove();
-  const contenedor = document.getElementById('contenedorIngredientesEdit');
-  if (contenedor.children.length === 0) {
+  btn.closest('.fila-ingrediente-edit').remove();
+  if (document.getElementById('contenedorIngredientesEdit').children.length === 0) {
     document.getElementById('sinIngredientesMsg').style.display = 'block';
   }
   recalcularCostoPorIngredientes();
@@ -411,119 +513,67 @@ function eliminarFilaIngrediente(btn) {
 
 function recalcularCostoPorIngredientes() {
   let costoTotal = 0;
-  const filas = document.querySelectorAll('.fila-ingrediente-edit');
-  filas.forEach(f => {
-    const sel = f.querySelector('.sel-insumo');
-    const cantInput = f.querySelector('.inp-cantidad');
-    const subtotalSpan = f.querySelector('.lbl-subtotal');
-    const opt = sel.options[sel.selectedIndex];
-
+  document.querySelectorAll('.fila-ingrediente-edit').forEach(f => {
+    const opt = f.querySelector('.sel-insumo').selectedOptions[0];
     if (opt && opt.dataset.costo) {
-      const costoUnit = parseFloat(opt.dataset.costo) || 0;
-      const cant = parseFloat(cantInput.value) || 0;
-      const sub = costoUnit * cant;
-      subtotalSpan.textContent = `$${sub.toFixed(2)}`;
+      const sub = (parseFloat(opt.dataset.costo) || 0) * (parseFloat(f.querySelector('.inp-cantidad').value) || 0);
+      f.querySelector('.lbl-subtotal').textContent = `$${sub.toFixed(2)}`;
       costoTotal += sub;
     }
   });
-
-  if (costoTotal > 0) {
-    document.getElementById('editRecetaCosto').value = costoTotal.toFixed(2);
-  }
+  if (costoTotal > 0) document.getElementById('editRecetaCosto').value = costoTotal.toFixed(2);
 }
 
 async function guardarEdicionReceta(e) {
   e.preventDefault();
   const id = document.getElementById('editRecetaId').value;
-
   const ingredientes = [];
   document.querySelectorAll('.fila-ingrediente-edit').forEach(f => {
-    const insumoId = f.querySelector('.sel-insumo').value;
-    const cantidad = f.querySelector('.inp-cantidad').value;
-    if (insumoId && cantidad) {
-      ingredientes.push({
-        insumo_id: parseInt(insumoId),
-        cantidad: parseFloat(cantidad)
-      });
-    }
+    const insId = f.querySelector('.sel-insumo').value;
+    const cant = f.querySelector('.inp-cantidad').value;
+    if (insId && cant) ingredientes.push({ insumo_id: parseInt(insId), cantidad: parseFloat(cant) });
   });
-
   const payload = {
     nombre: document.getElementById('editRecetaNombre').value.trim(),
     categoria: document.getElementById('editRecetaCategoria').value,
     rendimiento_piezas: parseInt(document.getElementById('editRecetaRendimiento').value),
     costo_lote: parseFloat(document.getElementById('editRecetaCosto').value) || 0.0,
     estado: document.getElementById('editRecetaEstado').value,
+    especificaciones: document.getElementById('editRecetaEspec').value.trim(),
     producto_id: document.getElementById('editRecetaProductoId').value ? parseInt(document.getElementById('editRecetaProductoId').value) : null,
-    ingredientes: ingredientes
+    ingredientes
   };
-
-  try {
-    const resp = await fetch(`/api/recetas/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const resData = await resp.json();
-    if (resp.ok) {
-      alert('¡Receta actualizada exitosamente!');
-      window.location.reload();
-    } else {
-      alert(`Error al actualizar: ${resData.error || 'Error inesperado'}`);
-    }
-  } catch (err) {
-    alert(`Error de red: ${err.message}`);
-  }
+  const resp = await fetch(`/api/recetas/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) { alert('¡Receta actualizada exitosamente!'); window.location.reload(); }
+  else alert(`Error: ${data.error || 'No se pudo actualizar'}`);
 }
 
 async function eliminarRecetaActual() {
   const id = document.getElementById('editRecetaId').value;
   const nombre = document.getElementById('editRecetaNombre').value;
-  if (!confirm(`¿Estás seguro de que deseas eliminar permanentemente la receta "${nombre}"?`)) {
-    return;
-  }
-
-  try {
-    const resp = await fetch(`/api/recetas/${id}`, { method: 'DELETE' });
-    const resData = await resp.json();
-    if (resp.ok) {
-      alert('Receta eliminada correctamente.');
-      window.location.reload();
-    } else {
-      alert(`Error al eliminar: ${resData.error || 'No se pudo eliminar la receta'}`);
-    }
-  } catch (err) {
-    alert(`Error de conexión: ${err.message}`);
-  }
+  if (!confirm(`¿Eliminar permanentemente la receta "${nombre}"?`)) return;
+  const resp = await fetch(`/api/recetas/${id}`, { method: 'DELETE' });
+  const data = await resp.json();
+  if (resp.ok) { alert('Receta eliminada.'); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
 }
 
 async function guardarNuevaReceta(e) {
   e.preventDefault();
   const payload = {
-    nombre: document.getElementById('recetaNombre').value,
+    nombre: document.getElementById('recetaNombre').value.trim(),
     categoria: document.getElementById('recetaCategoria').value,
     rendimiento_piezas: parseInt(document.getElementById('recetaRendimiento').value),
     costo_lote: parseFloat(document.getElementById('recetaCosto').value) || 0.0,
     estado: document.getElementById('recetaEstado').value,
+    especificaciones: document.getElementById('recetaEspec').value.trim(),
     producto_id: document.getElementById('recetaProductoId').value ? parseInt(document.getElementById('recetaProductoId').value) : null
   };
-
-  try {
-    const resp = await fetch('/api/recetas', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const resData = await resp.json();
-    if (resp.ok) {
-      alert('Receta guardada exitosamente.');
-      window.location.reload();
-    } else {
-      alert(`Error al guardar: ${resData.error || 'Error inesperado'}`);
-    }
-  } catch (err) {
-    alert(`Error de conexión: ${err.message}`);
-  }
+  const resp = await fetch('/api/recetas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const data = await resp.json();
+  if (resp.ok) { alert('Receta guardada exitosamente.'); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
 }
 </script>
 {% endblock %}

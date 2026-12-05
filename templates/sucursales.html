@@ -155,33 +155,41 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 1 · RED COMERCIAL</div>
-    <h1 class="page-title">Sucursales y franquicias</h1>
-    <p class="page-subtitle">Administra expendios actuales y prepara la expansión de la marca.</p>
+    <div class="module-tag">MÓDULO 1 · RED COMERCIAL, MARCA Y FRANQUICIAS (RF11, RF12, RN09, RN10)</div>
+    <h1 class="page-title">Sucursales, marca y franquicias</h1>
+    <p class="page-subtitle">Administra expendios propios, rutas de distribución desde planta, registro de marca y contratos de franquicia.</p>
   </div>
-  <button class="btn btn-primary" onclick="abrirModalNuevaSucursal()">+ Nueva sucursal</button>
+  {% if puede_gestionar_sucursales %}
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button class="btn btn-outline" onclick="abrirModalMarca()">™️ Registro de marca</button>
+    <button class="btn btn-outline" onclick="abrirModalFranquicia()">🤝 + Nueva franquicia</button>
+    <button class="btn btn-primary" onclick="abrirModalNuevaSucursal()">+ Nueva sucursal</button>
+  </div>
+  {% else %}
+  <span class="pill pill-amber" style="font-size:12px; padding:7px 11px;">🔒 Alta de sucursales y franquicias reservada a Propietario</span>
+  {% endif %}
 </div>
 
 <div class="kpi-grid">
   <div class="card">
     <div class="kpi-label">SUCURSALES ACTIVAS</div>
-    <div class="kpi-value">{{ sucursales|length }}</div>
-    <div class="kpi-meta">Todas operando</div>
+    <div class="kpi-value">{{ num_activas }} <span style="font-size:14px; font-family:'Inter',sans-serif; color:var(--text-muted); font-weight:400;">de {{ sucursales|length }}</span></div>
+    <div class="kpi-meta">{{ num_proyectadas }} en planeación / apertura</div>
   </div>
   <div class="card">
     <div class="kpi-label">RADIO DE COBERTURA</div>
     <div class="kpi-value">12.5 km</div>
-    <div class="kpi-meta">Zona metropolitana</div>
+    <div class="kpi-meta">Expansión Plaza Oriente a 15 km</div>
   </div>
   <div class="card">
-    <div class="kpi-label">PRÓXIMA APERTURA</div>
-    <div class="kpi-value">Plaza Oriente</div>
-    <div class="kpi-meta warn">62% completado</div>
+    <div class="kpi-label">REGISTRO DE MARCA (RF11)</div>
+    <div class="kpi-value" style="font-size:22px;">{{ marca.estatus if marca else 'En trámite' }}</div>
+    <div class="kpi-meta" style="color:var(--green-primary);">{{ marca.numero_registro if marca else 'Pendiente' }}</div>
   </div>
   <div class="card">
-    <div class="kpi-label">CAPACIDAD DE FRANQUICIA</div>
-    <div class="kpi-value">Q3 2026</div>
-    <div class="kpi-meta" style="color:var(--amber-text);">Marca en registro</div>
+    <div class="kpi-label">FRANQUICIAS REGISTRADAS</div>
+    <div class="kpi-value">{{ franquicias|length }}</div>
+    <div class="kpi-meta" style="color:var(--amber-text);">Control contractual RN09</div>
   </div>
 </div>
 
@@ -206,7 +214,11 @@
               <div>
                 <strong>{{ s.nombre }}</strong>
                 <div style="font-size:11px; color:var(--text-muted);">
-                  {{ s.direccion }} · {% if 'Proyectada' in s.nombre %}Proyectada{% else %}Activa{% endif %}
+                  {{ s.direccion }} · {{ s.distancia_planta_km }} km de planta · {{ s.ruta_distribucion }}
+                </div>
+                <div style="font-size:10px; margin-top:3px; display:flex; gap:6px;">
+                  <span class="pill {% if s.estado == 'Proyectada' %}pill-amber{% else %}pill-green{% endif %}" style="font-size:10px;">{{ s.estado }}</span>
+                  <span class="pill pill-gray" style="font-size:10px;">{% if s.franquiciatario %}Franquicia: {{ s.franquiciatario }}{% else %}Sucursal propia{% endif %}</span>
                 </div>
               </div>
             </div>
@@ -249,6 +261,73 @@
         <div style="font-size:11px; color:var(--text-muted);">Pendiente</div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- MARCA Y FRANQUICIAS (RF11 / RN09) -->
+<div class="grid-1-1" style="margin-bottom: 20px;">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div>
+        <div class="module-tag">PROPIEDAD INTELECTUAL · RF11</div>
+        <h2 style="font-size:20px;">Registro de marca "{{ marca.nombre_marca if marca else 'Dulce Agonía' }}"</h2>
+      </div>
+      {% if puede_gestionar_sucursales %}
+      <button type="button" class="btn btn-outline" style="font-size:12px; padding:5px 10px;" onclick="abrirModalMarca()">✏️ Actualizar</button>
+      {% endif %}
+    </div>
+    <div style="background:var(--bg-soft); padding:14px; border-radius:var(--radius-sm); font-size:13px; display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; justify-content:space-between;"><span>Estatus ante IMPI:</span><span class="pill {% if marca and marca.estatus == 'Registrada' %}pill-green{% else %}pill-amber{% endif %}">{{ marca.estatus if marca else 'En trámite' }}</span></div>
+      <div style="display:flex; justify-content:space-between;"><span>Folio / Registro:</span><strong>{{ marca.numero_registro if marca else '—' }}</strong></div>
+      <div><span style="color:var(--text-muted);">Especificación productos estrella:</span><div style="margin-top:4px;">{{ marca.especificacion_estrella if marca else '—' }}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div>
+        <div class="module-tag">FRANQUICIATARIOS · RF11 / RN09</div>
+        <h2 style="font-size:20px;">Administración de franquicias</h2>
+      </div>
+      {% if puede_gestionar_sucursales %}
+      <button type="button" class="btn btn-outline" style="font-size:12px; padding:5px 10px;" onclick="abrirModalFranquicia()">+ Nueva franquicia</button>
+      {% endif %}
+    </div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>FRANQUICIATARIO</th>
+          <th>CONTRATO</th>
+          <th>ESTADO</th>
+          {% if puede_gestionar_sucursales %}<th style="text-align:right;">ACCIÓN</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in franquicias %}
+        <tr>
+          <td>
+            <strong>{{ f.franquiciatario }}</strong>
+            <div style="font-size:11px; color:var(--text-muted);">{{ f.num_sucursales }} sucursal(es) · {% if f.firmado_propietario %}✓ Firmado por propietario{% else %}Sin firma{% endif %}</div>
+          </td>
+          <td>{{ f.contrato or 'Pendiente' }}</td>
+          <td>
+            {% if f.estado == 'Vigente' %}<span class="pill pill-green">Vigente</span>
+            {% elif f.estado == 'Cancelada' %}<span class="pill pill-red">Cancelada</span>
+            {% else %}<span class="pill pill-amber">En trámite</span>{% endif %}
+          </td>
+          {% if puede_gestionar_sucursales %}
+          <td style="text-align:right;">
+            <select class="select-control" style="padding:3px 6px; font-size:11px; width:auto;" onchange="actualizarEstadoFranquicia({{ f.id }}, this.value, {{ f.contrato|tojson }}, {{ f.firmado_propietario }})">
+              <option value="En trámite" {% if f.estado == 'En trámite' %}selected{% endif %}>En trámite</option>
+              <option value="Vigente" {% if f.estado == 'Vigente' %}selected{% endif %}>Vigente</option>
+              <option value="Cancelada" {% if f.estado == 'Cancelada' %}selected{% endif %}>Cancelada</option>
+            </select>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   </div>
 </div>
 
@@ -341,6 +420,38 @@
         </div>
       </div>
 
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Distancia a planta (km · RF12)</label>
+          <input type="number" step="0.1" id="sucDistancia" class="input-control" value="15.0" min="0" required />
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Ruta de distribución (RN10)</label>
+          <input type="text" id="sucRuta" class="input-control" value="Ruta 4 · Expansión Oriente" required />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado de sucursal</label>
+          <select id="sucEstado" class="select-control">
+            <option value="Activa">Activa</option>
+            <option value="Proyectada">Proyectada (en apertura)</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Asignación de franquicia (RN09)</label>
+          <select id="sucFranquiciaId" class="select-control">
+            <option value="">Sucursal propia (sin franquicia)</option>
+            {% for f in franquicias %}
+              {% if f.estado == 'Vigente' and f.firmado_propietario %}
+              <option value="{{ f.id }}">{{ f.franquiciatario }} ({{ f.contrato }})</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta semanal (piezas)</label>
@@ -355,6 +466,79 @@
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalNuevaSucursal()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar sucursal</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL REGISTRO DE MARCA (RF11) -->
+<div id="modalMarca" onclick="if(event.target===this) cerrarModalMarca()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:500px;">
+    <div class="module-tag">PROPIEDAD INTELECTUAL · RF11</div>
+    <h2 style="font-size:22px; margin-bottom:8px;">Registro de marca Dulce Agonía</h2>
+    <form onsubmit="guardarMarca(event)">
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Nombre de la marca</label>
+        <input type="text" id="marcaNombre" class="input-control" value="{{ marca.nombre_marca if marca else 'Dulce Agonía' }}" required />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Número de registro IMPI</label>
+          <input type="text" id="marcaNumero" class="input-control" value="{{ marca.numero_registro if marca else 'IMPI-2026-041892' }}" required />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Estatus</label>
+          <select id="marcaEstatus" class="select-control">
+            <option value="Registrada" {% if marca and marca.estatus == 'Registrada' %}selected{% endif %}>Registrada</option>
+            <option value="En trámite" {% if marca and marca.estatus == 'En trámite' %}selected{% endif %}>En trámite</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Especificación de productos estrella</label>
+        <input type="text" id="marcaEspec" class="input-control" value="{{ marca.especificacion_estrella if marca else '' }}" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalMarca()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar registro de marca</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL NUEVA FRANQUICIA (RF11 / RN09) -->
+<div id="modalFranquicia" onclick="if(event.target===this) cerrarModalFranquicia()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:480px;">
+    <div class="module-tag">FRANQUICIAS · RF11 / RN09</div>
+    <h2 style="font-size:22px; margin-bottom:6px;">Registrar nueva franquicia</h2>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">RN09: Solo se otorgan franquicias vigentes con marca registrada y contrato firmado por el propietario.</p>
+    <form onsubmit="guardarFranquicia(event)">
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Nombre del franquiciatario</label>
+        <input type="text" id="frqNombre" class="input-control" placeholder="Ej. Grupo Repostero del Valle S.A." required />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Folio de contrato</label>
+          <input type="text" id="frqContrato" class="input-control" placeholder="Ej. FRQ-DA-2026-003" />
+        </div>
+        <div>
+          <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Estado</label>
+          <select id="frqEstado" class="select-control">
+            <option value="En trámite">En trámite</option>
+            <option value="Vigente">Vigente</option>
+            <option value="Cancelada">Cancelada</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:18px;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+          <input type="checkbox" id="frqFirmado" /> Contrato firmado por el Propietario (RN09)
+        </label>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalFranquicia()">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar franquicia</button>
       </div>
     </form>
   </div>
@@ -752,6 +936,10 @@ async function guardarNuevaSucursal(e) {
   const payload = {
     nombre: document.getElementById('sucNombre').value.trim(),
     direccion: document.getElementById('sucDireccion').value.trim(),
+    distancia_planta_km: parseFloat(document.getElementById('sucDistancia').value) || 0.0,
+    ruta_distribucion: document.getElementById('sucRuta').value.trim(),
+    estado: document.getElementById('sucEstado').value,
+    franquicia_id: document.getElementById('sucFranquiciaId').value || null,
     piezas_semana: parseInt(document.getElementById('sucPiezas').value) || 0,
     ventas_semana: parseFloat(document.getElementById('sucVentas').value) || 0.0,
     meta_porcentaje: 80,
@@ -767,7 +955,7 @@ async function guardarNuevaSucursal(e) {
     });
     const data = await resp.json();
     if (resp.ok) {
-      alert(`Sucursal "${data.nombre}" registrada correctamente.`);
+      alert(`Sucursal "${data.nombre}" registrada correctamente (${data.distancia_planta_km} km · ${data.ruta_distribucion}).`);
       window.location.reload();
     } else {
       alert(`Error al registrar: ${data.error || 'Error desconocido'}`);
@@ -775,6 +963,56 @@ async function guardarNuevaSucursal(e) {
   } catch (err) {
     alert(`Error de conexión: ${err.message}`);
   }
+}
+
+function abrirModalMarca() { document.getElementById('modalMarca').style.display = 'grid'; }
+function cerrarModalMarca() { document.getElementById('modalMarca').style.display = 'none'; }
+function abrirModalFranquicia() { document.getElementById('modalFranquicia').style.display = 'grid'; }
+function cerrarModalFranquicia() { document.getElementById('modalFranquicia').style.display = 'none'; }
+
+async function guardarMarca(e) {
+  e.preventDefault();
+  const resp = await fetch('/api/marca', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nombre_marca: document.getElementById('marcaNombre').value.trim(),
+      numero_registro: document.getElementById('marcaNumero').value.trim(),
+      estatus: document.getElementById('marcaEstatus').value,
+      especificacion_estrella: document.getElementById('marcaEspec').value.trim(),
+    })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
+
+async function guardarFranquicia(e) {
+  e.preventDefault();
+  const resp = await fetch('/api/franquicias', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      franquiciatario: document.getElementById('frqNombre').value.trim(),
+      contrato: document.getElementById('frqContrato').value.trim(),
+      estado: document.getElementById('frqEstado').value,
+      firmado_propietario: document.getElementById('frqFirmado').checked,
+    })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else alert(`Error: ${data.error}`);
+}
+
+async function actualizarEstadoFranquicia(id, estado, contrato, firmado) {
+  const resp = await fetch(`/api/franquicias/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ estado, contrato, firmado_propietario: Boolean(firmado) })
+  });
+  const data = await resp.json();
+  if (resp.ok) { alert(data.mensaje); window.location.reload(); }
+  else { alert(`Error: ${data.error}`); window.location.reload(); }
 }
 
 document.addEventListener('DOMContentLoaded', () => {

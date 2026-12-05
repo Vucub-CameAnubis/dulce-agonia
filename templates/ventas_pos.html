@@ -8,7 +8,7 @@
   <div>
     <div class="module-tag">MÓDULO 4 · OPERACIÓN COMERCIAL</div>
     <h1 class="page-title">Punto de Venta (POS)</h1>
-    <p class="page-subtitle">Registra ventas en mostrador, emite tickets y realiza el corte de caja por turno.</p>
+    <p class="page-subtitle">Registra ventas diarias por sucursal y producto (RF01 / RN02) y realiza el corte de caja diario (RN03).</p>
   </div>
   <div style="display:flex; gap: 10px; flex-wrap: wrap; align-items: center;">
     <div style="display:flex; align-items:center; gap: 6px;">
@@ -21,7 +21,7 @@
     </div>
     <div style="display:flex; align-items:center; gap: 6px;">
       <span style="font-size: 11px; font-weight: 700; color: var(--text-muted);">CAJERO:</span>
-      <select id="selectEmpleadoPOS" class="select-control" style="width: auto;" title="Empleado que despacha y cobra">
+      <select id="selectEmpleadoPOS" class="select-control" style="width: auto;" title="Empleado que despacha y cobra (RN02)">
         {% for c in cajeros %}
         <option value="{{ c.id }}" {% if session.get('empleado_id') == c.id %}selected{% endif %}>
           👤 {{ c.nombre }} ({{ c.puesto }})
@@ -29,7 +29,11 @@
         {% endfor %}
       </select>
     </div>
+    {% if puede_corte %}
     <button type="button" onclick="abrirModalCorte()" class="btn btn-outline">🧾 Corte de caja</button>
+    {% else %}
+    <span class="pill pill-amber" style="font-size: 11px; padding: 7px 11px;" title="Regla RN03: El corte de caja lo entrega el Encargado de sucursal">🔒 Corte: Encargado</span>
+    {% endif %}
   </div>
 </div>
 
@@ -38,22 +42,22 @@
   <div class="card">
     <div class="kpi-label">VENTAS EN TURNO</div>
     <div class="kpi-value" id="kpiTurnoTotal">${{ "{:,.2f}".format(turno.total_ventas) }}</div>
-    <div class="kpi-meta">{{ turno.num_tickets }} tickets emitidos hoy</div>
+    <div class="kpi-meta">{{ turno.num_tickets }} tickets abiertos en turno</div>
   </div>
   <div class="card">
     <div class="kpi-label">EFECTIVO EN CAJA</div>
     <div class="kpi-value" id="kpiEfectivoCaja">${{ "{:,.2f}".format(turno.efectivo_caja) }}</div>
-    <div class="kpi-meta muted">Incluye $1,500.00 de fondo inicial</div>
+    <div class="kpi-meta muted">Incluye ${{ "{:,.2f}".format(turno.fondo_inicial) }} de fondo inicial</div>
   </div>
   <div class="card">
-    <div class="kpi-label">PAGOS CON TARJETA / TRANSFERENCIA</div>
+    <div class="kpi-label">TARJETA / TRANSFERENCIA</div>
     <div class="kpi-value" id="kpiTarjetaCaja">${{ "{:,.2f}".format(turno.tarjeta_caja) }}</div>
-    <div class="kpi-meta">Terminal bancaria activa</div>
+    <div class="kpi-meta">Pagos electrónicos del turno</div>
   </div>
   <div class="card">
     <div class="kpi-label">TICKET PROMEDIO</div>
     <div class="kpi-value">${{ "{:,.2f}".format(turno.ticket_promedio) }}</div>
-    <div class="kpi-meta">Turno Matutino · Caja 01</div>
+    <div class="kpi-meta">Turno activo · Sucursal #{{ sucursal_id }}</div>
   </div>
 </div>
 
@@ -66,21 +70,22 @@
         <div class="module-tag">CATÁLOGO DE MOSTRADOR</div>
         <h2 style="font-size: 20px;">Selecciona piezas</h2>
       </div>
-      <div style="display:flex; gap: 8px;">
+      <div style="display:flex; gap: 6px; flex-wrap:wrap;">
         <button type="button" class="btn btn-primary filter-cat" data-cat="todos" style="padding: 6px 12px; font-size: 12px;">Todos</button>
+        <button type="button" class="btn btn-outline filter-cat" data-cat="Producto estrella" style="padding: 6px 12px; font-size: 12px;">⭐ Cuernos (Estrella)</button>
         <button type="button" class="btn btn-outline filter-cat" data-cat="Pan dulce" style="padding: 6px 12px; font-size: 12px;">Pan dulce</button>
         <button type="button" class="btn btn-outline filter-cat" data-cat="Pan blanco" style="padding: 6px 12px; font-size: 12px;">Pan blanco</button>
-        <button type="button" class="btn btn-outline filter-cat" data-cat="Repostería" style="padding: 6px 12px; font-size: 12px;">Repostería</button>
+        <button type="button" class="btn btn-outline filter-cat" data-cat="Repostería" style="padding: 6px 12px; font-size: 12px;">Otros / Repostería</button>
       </div>
     </div>
 
     <div id="gridProductosPOS" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 14px;">
       {% for p in productos %}
       <div class="card producto-item" data-categoria="{{ p.categoria }}"
-           {% if p.stock > 0 %}onclick="agregarAlCarrito({{ p.id }}, '{{ p.nombre }}', {{ p.precio }}, {{ p.stock }})"{% endif %}
+           {% if p.stock > 0 %}onclick="agregarAlCarrito({{ p.id }}, {{ p.nombre|tojson }}, {{ p.precio }}, {{ p.stock }})"{% endif %}
            style="padding: 16px; cursor: {% if p.stock > 0 %}pointer{% else %}not-allowed; opacity: 0.55{% endif %}; transition: all 0.15s ease; background-color: var(--bg-cream);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
-          <span class="pill pill-amber" style="font-size: 10px;">{{ p.categoria }}</span>
+          <span class="pill {% if p.categoria == 'Producto estrella' %}pill-green{% else %}pill-amber{% endif %}" style="font-size: 10px;">{{ p.categoria }}</span>
           <span style="font-size: 11px; color: {% if p.stock <= 0 %}var(--terracotta); font-weight:700{% else %}var(--text-muted){% endif %};">
             {% if p.stock <= 0 %}Agotado{% else %}Stock: {{ p.stock }}{% endif %}
           </span>
@@ -151,25 +156,27 @@
   </div>
 </div>
 
-<!-- HISTORIAL DE TICKETS DEL DÍA -->
-<div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+<!-- HISTORIAL DE TICKETS DEL DÍA + INTEGRIDAD RNF08 -->
+<div class="card" style="margin-bottom: 22px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:10px;">
     <div>
-      <div class="module-tag">BITÁCORA DEL TURNO</div>
+      <div class="module-tag">BITÁCORA DEL TURNO · INTEGRIDAD RNF08</div>
       <h2 style="font-size: 20px;">Últimas ventas registradas</h2>
     </div>
+    <span style="font-size: 11px; color: var(--text-muted);">Las ventas cerradas tras corte solo pueden ser corregidas por gerente.</span>
   </div>
   <table class="data-table">
     <thead>
       <tr>
         <th>FOLIO</th>
-        <th>HORA</th>
+        <th>FECHA / HORA</th>
         <th>SUCURSAL</th>
         <th>CAJERO</th>
-        <th>MÉTODO DE PAGO</th>
+        <th>MÉTODO</th>
         <th>PIEZAS</th>
         <th>TOTAL</th>
         <th>ESTADO</th>
+        {% if puede_corregir_venta %}<th style="text-align:right;">ACCIÓN</th>{% endif %}
       </tr>
     </thead>
     <tbody id="tablaVentasHoy">
@@ -181,21 +188,81 @@
         <td><span class="pill pill-gold" style="font-size: 11px;">👤 {{ v.cajero }}</span></td>
         <td>{{ v.metodo_pago }}</td>
         <td>{{ v.piezas }} pzas.</td>
-        <td><strong>${{ "{:,.2f}".format(v.total) }}</strong></td>
-        <td><span class="pill pill-green">Pagada</span></td>
+        <td>
+          <strong>${{ "{:,.2f}".format(v.total) }}</strong>
+          {% if v.nota_correccion %}
+          <div style="font-size: 10px; color: var(--amber-text);">{{ v.nota_correccion }}</div>
+          {% endif %}
+        </td>
+        <td>
+          {% if v.corte_id %}
+          <span class="pill pill-gray">🔒 Cerrada (Corte #{{ v.corte_id }})</span>
+          {% else %}
+          <span class="pill pill-green">Turno abierto</span>
+          {% endif %}
+        </td>
+        {% if puede_corregir_venta %}
+        <td style="text-align:right;">
+          <button type="button" class="btn btn-outline" style="padding: 3px 9px; font-size: 11px;"
+                  onclick="abrirModalCorregirVenta({{ v.id }}, {{ v.total }}, {{ v.metodo_pago|tojson }})">
+            ✏️ Corregir
+          </button>
+        </td>
+        {% endif %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 
-<!-- MODAL DE CORTE DE CAJA -->
+<!-- HISTORIAL DE CORTES DE CAJA (RN03) -->
+{% if cortes_recientes %}
+<div class="card">
+  <div class="module-tag">ARQUEOS REGISTRADOS · RN03</div>
+  <h2 style="font-size: 20px; margin-bottom: 14px;">Últimos cortes de caja</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>CORTE</th>
+        <th>FECHA</th>
+        <th>RESPONSABLE</th>
+        <th>ESPERADO</th>
+        <th>CONTADO</th>
+        <th>DIFERENCIA</th>
+        <th>DICTAMEN</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in cortes_recientes %}
+      <tr>
+        <td><strong>#{{ c.id }}</strong></td>
+        <td>{{ c.fecha }}</td>
+        <td>{{ c.responsable }}</td>
+        <td>${{ "{:,.2f}".format(c.efectivo_esperado) }}</td>
+        <td>${{ "{:,.2f}".format(c.efectivo_contado) }}</td>
+        <td><strong>${{ "{:+,.2f}".format(c.diferencia) }}</strong></td>
+        <td>
+          {% if c.requiere_investigacion %}
+          <span class="pill pill-red">🔎 Investigación requerida</span>
+          {% else %}
+          <span class="pill pill-green">✓ Cuadrado</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- MODAL DE CORTE DE CAJA (RN03) -->
+{% if puede_corte %}
 <div id="modalCorte" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:460px;">
-    <div class="module-tag">ARQUEO DE TURNO</div>
+    <div class="module-tag">ARQUEO DE TURNO · RN03</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Corte de caja</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-      Compara el efectivo físico contado en gaveta contra lo registrado por el sistema.
+      Al confirmar, las ventas del turno quedarán bloqueadas (RNF08). Si existe diferencia, se marcará para investigación (RN03).
     </p>
 
     <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 14px; font-size: 13px;">
@@ -203,7 +270,7 @@
         <span>Fondo inicial de caja:</span><strong>${{ "{:,.2f}".format(turno.fondo_inicial) }}</strong>
       </div>
       <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
-        <span>Ventas en efectivo esperado:</span><strong id="corteEsperado">${{ "{:,.2f}".format(turno.efectivo_caja) }}</strong>
+        <span>Efectivo esperado en caja:</span><strong id="corteEsperado">${{ "{:,.2f}".format(turno.efectivo_caja) }}</strong>
       </div>
       <div style="display:flex; justify-content:space-between;">
         <span>Ventas tarjeta / transferencia:</span><strong>${{ "{:,.2f}".format(turno.tarjeta_caja) }}</strong>
@@ -212,15 +279,52 @@
 
     <div style="margin-bottom: 16px;">
       <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Efectivo físico contado en caja ($)</label>
-      <input type="number" id="efectivoContado" class="input-control" placeholder="Ej. 4850.00" />
+      <input type="number" step="0.01" id="efectivoContado" class="input-control" placeholder="Ej. 4850.00" />
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap: 10px;">
       <button type="button" onclick="cerrarModalCorte()" class="btn btn-outline">Cancelar</button>
-      <button type="button" onclick="guardarCorteCaja()" class="btn btn-primary">Confirmar corte</button>
+      <button type="button" onclick="guardarCorteCaja()" class="btn btn-primary">Cerrar caja y confirmar corte</button>
     </div>
   </div>
 </div>
+{% endif %}
+
+<!-- MODAL CORREGIR VENTA (GERENTE · RNF08) -->
+{% if puede_corregir_venta %}
+<div id="modalCorregirVenta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:60; place-items:center; padding:20px;">
+  <div class="card" style="width:100%; max-width:460px;">
+    <div class="module-tag">CORRECCIÓN GERENCIAL · RNF08</div>
+    <h2 style="font-size: 22px; margin-bottom: 6px;">Corregir venta <span id="corrVentaFolio"></span></h2>
+    <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+      Solo gerencia puede ajustar ventas tras el cierre del corte. El cambio queda auditado con tu usuario.
+    </p>
+    <form onsubmit="guardarCorreccionVenta(event)">
+      <input type="hidden" id="corrVentaId" />
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Total corregido ($ MXN)</label>
+        <input type="number" step="0.01" min="0" id="corrVentaTotal" class="input-control" required />
+      </div>
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Método de pago</label>
+        <select id="corrVentaMetodo" class="select-control">
+          <option value="Efectivo">Efectivo</option>
+          <option value="Tarjeta">Tarjeta</option>
+          <option value="Transferencia">Transferencia</option>
+        </select>
+      </div>
+      <div style="margin-bottom: 18px;">
+        <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo de la corrección (obligatorio)</label>
+        <input type="text" id="corrVentaMotivo" class="input-control" placeholder="Ej. Error en método de pago capturado en mostrador" required />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap: 10px;">
+        <button type="button" onclick="cerrarModalCorregirVenta()" class="btn btn-outline">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar corrección</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
