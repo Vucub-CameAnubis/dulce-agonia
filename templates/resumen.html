@@ -8,20 +8,20 @@
   <div>
     <div class="module-tag">PANEL GENERAL</div>
     <h1 class="page-title">Hola, {{ session.get('user_name', 'Ana Martínez').split()[0] }}.</h1>
-    <p class="page-subtitle">Pulso en tiempo real de Dulce Agonía conectado a base de datos.</p>
-  </div>
+    <p class="page-subtitle">Aquí tienes el pulso de Dulce Agonía esta semana.</p>
+ </div>
   <form method="GET" action="{{ url_for('resumen') }}" style="display: flex; gap: 10px; align-items: center;">
     <select name="sucursal_id" class="select-control" style="width: auto;" onchange="this.form.submit()">
       <option value="">Todas las sucursales</option>
       {% for s in todas_sucursales %}
       <option value="{{ s.id }}" {% if sucursal_filtro == s.id %}selected{% endif %}>{{ s.nombre }}</option>
       {% endfor %}
-    </select>
+ </select>
     <select name="periodo" class="select-control" style="width: auto;" onchange="this.form.submit()">
       <option value="semana" {% if periodo_filtro == 'semana' %}selected{% endif %}>Esta semana</option>
       <option value="mes" {% if periodo_filtro == 'mes' %}selected{% endif %}>Últimos 30 días</option>
-    </select>
-  </form>
+ </select>
+ </form>
 </div>
 
 <!-- 4 KPIs PRINCIPALES CONECTADOS A SQLITE -->
@@ -32,7 +32,7 @@
       <div class="kpi-label">VENTAS TOTALES</div>
       <div class="kpi-value">${{ "{:,.0f}".format(kpis.ventas_totales) }}</div>
       <div class="kpi-meta">{% if periodo_filtro == 'mes' %}Acumulado mensual{% else %}Consolidado semanal{% endif %}</div>
-    </div>
+ </div>
     <div style="display:flex; align-items:flex-end; gap:4px; height:48px; align-self:flex-end;">
       <span style="width:4px; height:40%; background:#C7D3CC;"></span>
       <span style="width:4px; height:55%; background:#C7D3CC;"></span>
@@ -40,29 +40,29 @@
       <span style="width:4px; height:70%; background:#C7D3CC;"></span>
       <span style="width:4px; height:85%; background:var(--green-primary);"></span>
       <span style="width:4px; height:100%; background:var(--green-primary);"></span>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="card">
     <div class="kpi-icon red" style="margin-bottom: 10px;">🥐</div>
     <div class="kpi-label">PIEZAS VENDIDAS</div>
     <div class="kpi-value">{{ "{:,}".format(kpis.piezas_vendidas) }}</div>
-    <div class="kpi-meta">Todas las categorías (RF02)</div>
-  </div>
+    <div class="kpi-meta">Todas las categorías</div>
+ </div>
 
   <div class="card">
     <div class="kpi-icon amber" style="margin-bottom: 10px;">🏪</div>
     <div class="kpi-label">SUCURSALES ACTIVAS</div>
     <div class="kpi-value">{{ kpis.sucursales_activas }} <span style="font-size: 14px; font-family: 'Inter', sans-serif; color: var(--text-muted); font-weight: 400;">de {{ kpis.sucursales_totales }}</span></div>
     <div class="kpi-meta muted">{{ kpis.sucursales_proyectadas }} sucursal(es) en planeación</div>
-  </div>
+ </div>
 
   <div class="card">
     <div class="kpi-icon red" style="margin-bottom: 10px;">👥</div>
     <div class="kpi-label">COLABORADORES</div>
     <div class="kpi-value">{{ kpis.colaboradores }}</div>
     <div class="kpi-meta" style="color: var(--amber-text);">{{ kpis.presentes }} presentes hoy</div>
-  </div>
+ </div>
 </div>
 
 <!-- RITMO DE LA SEMANA + PRODUCTO ESTRELLA -->
@@ -73,29 +73,29 @@
         <div>
           <div class="module-tag">VENTAS</div>
           <h2 style="font-size: 20px;">Ritmo de la semana</h2>
-        </div>
+ </div>
         <div style="display:flex; gap: 14px; font-size: 12px; color: var(--text-muted);">
           <span><strong style="color:var(--green-primary);">●</strong> Pan dulce y cuernos</span>
           <span><strong style="color:var(--amber-active);">●</strong> Pan blanco</span>
-        </div>
-      </div>
+ </div>
+ </div>
       <canvas id="chartSemana" height="110"></canvas>
-    </div>
+ </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; padding-top: 16px; border-top: 1px solid var(--border-color); margin-top: 16px;">
       <div style="display:flex; gap: 28px;">
         <div>
           <div style="font-family:'Playfair Display',serif; font-size: 18px; font-weight: 700;">{{ "{:,}".format(kpis.pan_dulce_piezas) }}</div>
           <div style="font-size: 11px; color: var(--text-muted);">Pan dulce y cuernos</div>
-        </div>
+ </div>
         <div>
           <div style="font-family:'Playfair Display',serif; font-size: 18px; font-weight: 700;">{{ "{:,}".format(kpis.pan_blanco_piezas) }}</div>
           <div style="font-size: 11px; color: var(--text-muted);">Pan blanco</div>
-        </div>
-      </div>
+ </div>
+ </div>
       <a href="{{ url_for('api_exportar_reporte', sucursal_id=sucursal_filtro or '') }}" class="btn btn-outline" style="font-size: 12px;">↓ Exportar CSV</a>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <!-- TARJETA PRODUCTO ESTRELLA -->
   <div class="card" style="background: linear-gradient(180deg, #1E2421 0%, #22352B 100%); color: #FFFFFF; display:flex; flex-direction:column; justify-content:flex-end; min-height: 290px;">
@@ -105,13 +105,13 @@
     <div style="display:flex; align-items:baseline; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid rgba(255,255,255,0.12); margin-bottom: 14px;">
       <span style="font-family:'Playfair Display',serif; font-size: 24px; font-weight: 700;">{{ "{:,}".format(kpis.cuernos_piezas) }}</span>
       <span style="font-size: 12px; color: #C7D3CC;">piezas proyectadas / semana</span>
-    </div>
+ </div>
     {% if rol_actual in ['Propietario', 'Gerente de producción'] %}
     <a href="{{ url_for('recetas') }}" style="color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 600;">Ver productos y recetas ›</a>
     {% else %}
     <a href="{{ url_for('reportes') }}" style="color: #FFFFFF; text-decoration: none; font-size: 12px; font-weight: 600;">Ver estadístico semanal ›</a>
     {% endif %}
-  </div>
+ </div>
 </div>
 
 <!-- DESEMPEÑO POR EXPENDIO -->
@@ -120,11 +120,11 @@
     <div>
       <div class="module-tag">SUCURSALES</div>
       <h2 style="font-size: 20px;">Desempeño por expendio</h2>
-    </div>
+ </div>
     {% if rol_actual in ['Propietario', 'Encargado de sucursal', 'Administración/RH'] %}
     <a href="{{ url_for('sucursales') }}" style="font-size: 12px; font-weight: 600; color: var(--text-main); text-decoration: none;">Ver todas ›</a>
     {% endif %}
-  </div>
+ </div>
 
   <table class="data-table">
     <thead>
@@ -134,8 +134,8 @@
         <th>PIEZAS</th>
         <th>VENTAS</th>
         <th style="width: 220px;">META SEMANAL</th>
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for s in sucursales %}
       <tr>
@@ -145,30 +145,30 @@
             <div>
               <strong>{{ s.nombre }}</strong>
               <div style="font-size: 11px; color: var(--text-muted);">{{ s.direccion }} · {{ s.distancia_planta_km }} km</div>
-            </div>
-          </div>
-        </td>
+ </div>
+ </div>
+ </td>
         <td>
           {% if s.estado == 'Proyectada' %}
           <span class="pill pill-amber">Proyectada</span>
           {% else %}
           <span class="pill pill-green">Activa</span>
           {% endif %}
-        </td>
+ </td>
         <td>{{ "{:,}".format(s.piezas) }}</td>
         <td><strong>${{ "{:,.0f}".format(s.ventas) }}</strong></td>
         <td>
           <div style="display:flex; align-items:center; gap: 10px;">
             <div class="bar-track">
               <div class="bar-fill {% if s.meta < 80 %}amber{% endif %}" style="width: {{ s.meta }}%;"></div>
-            </div>
+ </div>
             <span style="font-size: 11px; color: var(--text-muted);">{{ s.meta }}%</span>
-          </div>
-        </td>
-      </tr>
+ </div>
+ </td>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 
 <!-- ASISTENCIA DE HOY + ALERTA DE PRODUCCIÓN -->
@@ -178,26 +178,26 @@
       <div>
         <div class="module-tag">EQUIPO</div>
         <h2 style="font-size: 20px;">Asistencia de hoy</h2>
-      </div>
+ </div>
       <span class="pill pill-green">{{ kpis.presentes }} de {{ kpis.colaboradores }} presentes</span>
-    </div>
+ </div>
 
     <div style="display:flex; align-items:center; gap: 32px;">
       <div style="width: 110px; height: 110px; border-radius: 50%; border: 10px solid var(--green-primary); display:grid; place-items:center; flex-shrink:0;">
         <div style="text-align:center;">
           <div style="font-family:'Playfair Display',serif; font-size: 22px; font-weight: 700;">{{ kpis.pct_asistencia }}%</div>
           <div style="font-size: 10px; color: var(--text-muted);">asistencia</div>
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="flex:1; display:flex; flex-direction:column; gap: 10px; font-size: 13px;">
         <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--green-primary);">●</strong> Presentes</span><strong>{{ kpis.presentes }}</strong></div>
         <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--amber-active);">●</strong> Retardos</span><strong>{{ kpis.retardos }}</strong></div>
         <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--terracotta);">●</strong> Ausentes / Sin registro</span><strong>{{ kpis.ausentes }}</strong></div>
         <div style="display:flex; justify-content:space-between;"><span><strong style="color:var(--text-light);">●</strong> Horas extra registradas</span><strong>{{ kpis.horas_extra }} h</strong></div>
-      </div>
-    </div>
-  </div>
+ </div>
+ </div>
+ </div>
 
   <div class="card" style="background-color: var(--bg-soft);">
     <div style="display:flex; gap: 16px; align-items:flex-start;">
@@ -206,16 +206,16 @@
         <div class="module-tag">PRODUCCIÓN</div>
         <h2 style="font-size: 20px; margin-bottom: 8px;">Planeación semanal de oferta</h2>
         <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
-          Calcula el incremento de producción e insumos requeridos a partir del histórico de ventas consolidado (RF03 / RF04 / RN04).
-        </p>
+          Calcula el incremento de producción e insumos requeridos a partir del histórico de ventas consolidado.
+ </p>
         {% if rol_actual in ['Propietario', 'Gerente de producción', 'Encargado de sucursal'] %}
         <a href="{{ url_for('produccion') }}" class="btn btn-outline">Ir a Producción e Insumos ›</a>
         {% else %}
         <a href="{{ url_for('reportes') }}" class="btn btn-outline">Consultar Reportes ›</a>
         {% endif %}
-      </div>
-    </div>
-  </div>
+ </div>
+ </div>
+ </div>
 </div>
 {% endblock %}
 

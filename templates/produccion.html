@@ -5,10 +5,10 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN E INVENTARIO (RF03–RF06 / RN04, RN05, RN10)</div>
+    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN E INVENTARIO</div>
     <h1 class="page-title">Planeación, producción e insumos</h1>
     <p class="page-subtitle">Proyecta oferta semanal, calcula insumos requeridos, controla entradas/salidas y distribuye a sucursales.</p>
-  </div>
+ </div>
   <div style="display:flex; gap: 8px; flex-wrap:wrap; align-items:center;">
     {% if puede_producir %}
     <button class="btn btn-outline" onclick="abrirModalReabastecer()">+ Entrada insumo</button>
@@ -17,10 +17,8 @@
     <button class="btn btn-primary" onclick="abrirModalProduccion()">🥖 + Elaborar lote</button>
     {% elif puede_solicitar_compra %}
     <button class="btn btn-primary" onclick="abrirModalSolicitudCompra()">🛒 + Nueva solicitud de compra</button>
-    {% else %}
-    <span class="pill pill-amber" style="font-size:12px; padding:7px 11px;">👁️ Supervisión (operación de Gerente de producción)</span>
     {% endif %}
-  </div>
+ </div>
 </div>
 
 {% if alerta_higo %}
@@ -29,18 +27,18 @@
     <div style="font-size: 32px;">⚠️</div>
     <div>
       <div style="display: flex; align-items: center; gap: 10px;">
-        <strong style="color: #D9534F; font-size: 15px;">ALERTA DE STOCK MÍNIMO (RN05)</strong>
+        <strong style="color: #D9534F; font-size: 15px;">ALERTA DE STOCK MÍNIMO</strong>
         <span class="pill pill-red" style="font-size: 11px; font-weight: 700;">{{ alerta_higo.nombre }} al {{ alerta_higo.porcentaje }}%</span>
-      </div>
+ </div>
       <p style="font-size: 13px; color: var(--text-main); margin: 4px 0 0 0;">
         Disponible: <strong>{{ alerta_higo.actual }} {{ alerta_higo.unidad }}</strong> (mínimo: {{ alerta_higo.minimo }} {{ alerta_higo.unidad }}). Se recomienda generar solicitud de compra.
-      </p>
-    </div>
-  </div>
+ </p>
+ </div>
+ </div>
   {% if puede_solicitar_compra %}
   <button type="button" class="btn btn-primary" onclick="abrirModalSolicitudCompra({{ alerta_higo.id }}, {{ alerta_higo.nombre|tojson }}, {{ alerta_higo.sugerido_compra }}, {{ alerta_higo.unidad|tojson }})" style="background: #D9534F; border-color: #D9534F; font-size: 13px; padding: 9px 16px;">
     🛒 Generar solicitud de compra
-  </button>
+ </button>
   {% endif %}
 </div>
 {% endif %}
@@ -50,42 +48,42 @@
     <div class="kpi-label">PIEZAS ELABORADAS</div>
     <div class="kpi-value">{{ "{:,}".format(kpis.piezas_producidas) }} pzas.</div>
     <div class="kpi-meta">En órdenes registradas</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">LOTES HORNEADOS</div>
     <div class="kpi-value">{{ kpis.lotes_programados }}</div>
-    <div class="kpi-meta">Órdenes registradas en BD</div>
-  </div>
+    <div class="kpi-meta">Órdenes registradas</div>
+ </div>
   <div class="card">
     <div class="kpi-label">INSUMOS CRÍTICOS</div>
     <div class="kpi-value {% if kpis.insumos_criticos > 0 %}text-terracotta{% endif %}">{{ kpis.insumos_criticos }}</div>
     <div class="kpi-meta {% if kpis.insumos_criticos > 0 %}warn{% endif %}">
       {% if kpis.insumos_criticos > 0 %}En o bajo stock mínimo{% else %}Niveles óptimos{% endif %}
-    </div>
-  </div>
+ </div>
+ </div>
   <div class="card">
     <div class="kpi-label">COSTO DE PRODUCCIÓN</div>
     <div class="kpi-value">${{ "{:,.2f}".format(kpis.costo_estimado) }}</div>
     <div class="kpi-meta">Materia prima consumida</div>
-  </div>
+ </div>
 </div>
 
-<!-- PLANEACIÓN SEMANAL AUTOMÁTICA (RF03, RF04, RN04) -->
+<!-- PLANEACIÓN SEMANAL AUTOMÁTICA -->
 <div class="card" style="margin-bottom: 22px;">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
     <div>
-      <div class="module-tag">PROYECCIÓN SEMANAL · RF03 / RF04 / RN04</div>
+      <div class="module-tag">PROYECCIÓN SEMANAL</div>
       <h2 style="font-size: 20px;">Cálculo de producción proyectada e insumos requeridos</h2>
-    </div>
+ </div>
     <form method="GET" action="{{ url_for('produccion') }}" style="display:flex; align-items:center; gap:8px;">
       <label style="font-size:12px; color:var(--text-muted); font-weight:600;">Incremento de oferta:</label>
       <select name="incremento" class="select-control" style="width:auto;" onchange="this.form.submit()">
         {% for pct in [5, 10, 12, 15, 20, 25] %}
         <option value="{{ pct }}" {% if incremento_pct|int == pct %}selected{% endif %}>+{{ pct }}%</option>
         {% endfor %}
-      </select>
-    </form>
-  </div>
+ </select>
+ </form>
+ </div>
 
   <div class="grid-1-1">
     <div>
@@ -97,8 +95,8 @@
             <th>HISTÓRICO</th>
             <th>PROYECTADO (+{{ incremento_pct|int }}%)</th>
             <th>LOTES</th>
-          </tr>
-        </thead>
+ </tr>
+ </thead>
         <tbody>
           {% for pr in proyeccion_productos %}
           <tr>
@@ -106,14 +104,14 @@
             <td>{{ pr.vendidas_base }} pzas</td>
             <td><strong>{{ pr.proyectadas }} pzas</strong></td>
             <td><span class="pill pill-green">{{ pr.lotes_sugeridos }} lote(s)</span></td>
-          </tr>
+ </tr>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
+ </tbody>
+ </table>
+ </div>
 
     <div>
-      <h3 style="font-size:14px; margin-bottom:10px; color:var(--text-muted);">2. Explosión de insumos requeridos (RF04)</h3>
+      <h3 style="font-size:14px; margin-bottom:10px; color:var(--text-muted);">2. Explosión de insumos requeridos</h3>
       <table class="data-table">
         <thead>
           <tr>
@@ -121,8 +119,8 @@
             <th>REQUERIDO</th>
             <th>DISPONIBLE</th>
             <th style="text-align:right;">ESTADO</th>
-          </tr>
-        </thead>
+ </tr>
+ </thead>
         <tbody>
           {% for ex in explosion_insumos %}
           <tr>
@@ -139,13 +137,13 @@
                       onclick="abrirModalSolicitudCompra({{ ex.insumo_id }}, {{ ex.nombre|tojson }}, {{ ex.faltante }}, {{ ex.unidad|tojson }})">🛒 Pedir</button>
               {% endif %}
               {% endif %}
-            </td>
-          </tr>
+ </td>
+ </tr>
           {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
+ </tbody>
+ </table>
+ </div>
+ </div>
 </div>
 
 <!-- INVENTARIO DE INSUMOS + ÚLTIMAS ÓRDENES HORNEADAS -->
@@ -153,16 +151,16 @@
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap:wrap; gap:8px;">
       <div>
-        <div class="module-tag">INVENTARIO DE ALMACÉN (RF05)</div>
+        <div class="module-tag">INVENTARIO DE ALMACÉN</div>
         <h2 style="font-size: 20px;">Insumos y materia prima</h2>
-      </div>
+ </div>
       {% if puede_producir %}
       <div style="display:flex; gap:6px;">
         <button onclick="abrirModalReabastecer()" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;">+ Entrada</button>
         <button onclick="abrirModalSalidaInsumo()" class="btn btn-outline" style="font-size: 11px; padding: 4px 10px;">− Salida</button>
-      </div>
+ </div>
       {% endif %}
-    </div>
+ </div>
 
     <div style="display:flex; flex-direction:column; gap: 14px;">
       {% for ins in insumos %}
@@ -173,8 +171,8 @@
             {% if ins.es_critico %}<span class="pill pill-red" style="font-size: 9px; margin-left: 6px;">Crítico</span>{% endif %}
             <div style="font-size: 11px; color: var(--text-muted);">
               {{ ins.actual }} {{ ins.unidad }} de {{ ins.maximo }} {{ ins.unidad }} (Mín: {{ ins.minimo }} {{ ins.unidad }})
-            </div>
-          </div>
+ </div>
+ </div>
           <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px;">
             <div style="display:flex; align-items:center; gap: 6px;">
               <strong>{{ ins.porcentaje }}%</strong>
@@ -182,24 +180,24 @@
               <button type="button" class="btn btn-outline" style="font-size: 10px; padding: 2px 6px; color: var(--terracotta); border-color: var(--terracotta);"
                       onclick="abrirModalSolicitudCompra({{ ins.id }}, {{ ins.nombre|tojson }}, {{ ins.sugerido_compra }}, {{ ins.unidad|tojson }})">
                 🛒 Solicitar compra
-              </button>
+ </button>
               {% endif %}
-            </div>
+ </div>
             {% if puede_producir %}
             <div style="display:flex; gap:8px; font-size: 10px; color: var(--text-muted);">
               <span style="cursor:pointer; text-decoration:underline;" onclick="seleccionarParaReabastecer({{ ins.id }})">+ Entrada</span>
               <span style="cursor:pointer; text-decoration:underline;" onclick="seleccionarParaSalida({{ ins.id }})">− Salida</span>
-            </div>
+ </div>
             {% endif %}
-          </div>
-        </div>
+ </div>
+ </div>
         <div class="bar-track">
           <div class="bar-fill {% if ins.es_critico or ins.porcentaje < 30 %}red{% endif %}" style="width: {{ ins.porcentaje }}%;"></div>
-        </div>
-      </div>
+ </div>
+ </div>
       {% endfor %}
-    </div>
-  </div>
+ </div>
+ </div>
 
   <!-- BITÁCORA DE LOTES PRODUCIDOS -->
   <div class="card">
@@ -207,9 +205,9 @@
       <div>
         <div class="module-tag">HISTORIAL DE ELABORACIÓN</div>
         <h2 style="font-size: 20px;">Últimas órdenes horneadas</h2>
-      </div>
+ </div>
       <span style="font-size: 11px; color: var(--text-muted);">Costo real por ingredientes</span>
-    </div>
+ </div>
 
     {% if ordenes %}
     <table class="data-table">
@@ -220,8 +218,8 @@
           <th>LOTES</th>
           <th>PIEZAS</th>
           <th>COSTO</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for o in ordenes %}
         <tr>
@@ -230,44 +228,44 @@
           <td>{{ o.lotes }} lote{{ 's' if o.lotes > 1 else '' }}</td>
           <td><span class="pill pill-green">{{ o.piezas_producidas }} pzas.</span></td>
           <td><strong>${{ "{:,.2f}".format(o.costo_total) }}</strong></td>
-        </tr>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
+ </tbody>
+ </table>
     {% else %}
     <p style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 36px 0;">Aún no se han elaborado órdenes.</p>
     {% endif %}
 
     {% if movimientos %}
     <div style="margin-top:18px; padding-top:14px; border-top:1px solid var(--border-color);">
-      <div class="module-tag" style="margin-bottom:8px;">ÚLTIMOS MOVIMIENTOS DE ALMACÉN (RF05)</div>
+      <div class="module-tag" style="margin-bottom:8px;">ÚLTIMOS MOVIMIENTOS DE ALMACÉN</div>
       <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
         {% for m in movimientos[:5] %}
         <div style="display:flex; justify-content:space-between;">
           <span>
             <strong style="color:{% if m.tipo == 'Entrada' %}var(--green-primary){% else %}var(--terracotta){% endif %};">{{ m.tipo }}</strong>
             · {{ m.insumo }} ({{ m.cantidad }} {{ m.unidad }}) — <span style="color:var(--text-muted);">{{ m.motivo }}</span>
-          </span>
+ </span>
           <span style="color:var(--text-muted); font-size:11px;">{{ m.fecha }}</span>
-        </div>
+ </div>
         {% endfor %}
-      </div>
-    </div>
+ </div>
+ </div>
     {% endif %}
-  </div>
+ </div>
 </div>
 
-<!-- DISTRIBUCIÓN DIARIA A SUCURSALES (RF06 / RN10) -->
+<!-- DISTRIBUCIÓN DIARIA A SUCURSALES -->
 <div class="card" style="margin-bottom: 22px;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
     <div>
-      <div class="module-tag">LOGÍSTICA DE PLANTA · RF06 / RN10</div>
+      <div class="module-tag">LOGÍSTICA DE PLANTA</div>
       <h2 style="font-size: 20px;">Distribución diaria de producto a sucursales</h2>
-    </div>
+ </div>
     {% if puede_producir %}
     <button type="button" class="btn btn-outline" onclick="abrirModalDistribucion()">🚚 + Programar distribución</button>
     {% endif %}
-  </div>
+ </div>
   <table class="data-table">
     <thead>
       <tr>
@@ -276,10 +274,10 @@
         <th>SUCURSAL DESTINO</th>
         <th>PRODUCTO</th>
         <th>PIEZAS</th>
-        <th>RUTA ASIGNADA (RN10)</th>
+        <th>RUTA ASIGNADA</th>
         <th>ESTADO</th>
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for d in distribuciones %}
       <tr>
@@ -290,28 +288,28 @@
         <td><span class="pill pill-green">{{ d.piezas }} pzas.</span></td>
         <td>{{ d.ruta }}</td>
         <td><span class="pill {% if d.estado == 'Entregada' %}pill-green{% else %}pill-amber{% endif %}">{{ d.estado }}</span></td>
-      </tr>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 
-<!-- TABLA SOLICITUDES DE COMPRA (RN05 & CASOS DE USO) -->
+<!-- TABLA SOLICITUDES DE COMPRA -->
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
     <div>
-      <div class="module-tag">CADENA DE SUMINISTRO · RN05</div>
+      <div class="module-tag">CADENA DE SUMINISTRO</div>
       <h2 style="font-size: 20px;">Solicitudes y órdenes de compra</h2>
       <p style="font-size: 13px; color: var(--text-muted); margin: 4px 0 0 0;">
         El Encargado de sucursal genera y da seguimiento; el Gerente de producción confirma la entrega en almacén.
-      </p>
-    </div>
+ </p>
+ </div>
     {% if puede_solicitar_compra %}
     <button type="button" class="btn btn-outline" onclick="abrirModalSolicitudCompra()" style="font-size: 12px;">
       🛒 + Nueva solicitud de compra
-    </button>
+ </button>
     {% endif %}
-  </div>
+ </div>
 
   {% if solicitudes_compra %}
   <table class="data-table">
@@ -325,8 +323,8 @@
         <th>MOTIVO</th>
         <th>ESTADO</th>
         <th style="text-align: right;">CONFIRMACIÓN</th>
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for sc in solicitudes_compra %}
       <tr>
@@ -342,26 +340,26 @@
           {% else %}
             <span class="pill pill-amber">Pendiente</span>
           {% endif %}
-        </td>
+ </td>
         <td style="text-align: right;">
           {% if sc.estado != 'Entregada' and puede_recibir_compra %}
           <button type="button" class="btn btn-primary" style="padding: 4px 10px; font-size: 11px;" onclick="recibirSolicitudCompra({{ sc.id }})">
             📦 Confirmar entrega
-          </button>
+ </button>
           {% elif sc.estado != 'Entregada' %}
           <span style="font-size: 11px; color: var(--text-muted);">En seguimiento</span>
           {% else %}
           <span style="font-size: 11px; color: var(--green-primary); font-weight: 600;">✓ En almacén</span>
           {% endif %}
-        </td>
-      </tr>
+ </td>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
   {% else %}
   <div style="text-align: center; color: var(--text-muted); font-size: 13px; padding: 32px 0; background: var(--bg-soft); border-radius: var(--radius-sm);">
     No hay órdenes de compra registradas.
-  </div>
+ </div>
   {% endif %}
 </div>
 
@@ -379,34 +377,34 @@
           {% for r in recetas %}
           <option value="{{ r.id }}" data-rendimiento="{{ r.rendimiento_piezas }}" data-costo="{{ r.costo_lote }}">
             {{ r.nombre }} ({{ r.categoria }}) — {{ r.rendimiento_piezas }} pzas/lote
-          </option>
+ </option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="margin-bottom: 16px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Número de lotes a producir</label>
         <input type="number" id="prodLotes" class="input-control" value="1" min="1" max="50" oninput="actualizarInfoReceta()" required />
-      </div>
+ </div>
       <div style="background: var(--bg-soft); padding: 14px; border-radius: var(--radius-sm); margin-bottom: 20px; font-size: 13px;">
         <div style="display:flex; justify-content:space-between; margin-bottom: 6px;">
           <span>Piezas terminadas:</span><strong id="prodTotalPiezas">—</strong>
-        </div>
+ </div>
         <div style="display:flex; justify-content:space-between;">
           <span>Costo en ingredientes:</span><strong id="prodTotalCosto">—</strong>
-        </div>
-      </div>
+ </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalProduccion()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">✓ Confirmar y hornear</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
 <!-- MODAL ENTRADA INSUMO -->
 <div id="modalReabastecer" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:440px;">
-    <div class="module-tag">ALMACÉN · RF05</div>
+    <div class="module-tag">ALMACÉN</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Entrada de insumo</h2>
     <form onsubmit="ejecutarReabastecimiento(event)">
       <div style="margin-bottom: 14px;">
@@ -415,28 +413,28 @@
           {% for ins in insumos %}
           <option value="{{ ins.id }}">{{ ins.nombre }} (Actual: {{ ins.actual }} {{ ins.unidad }})</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Cantidad a ingresar</label>
         <input type="number" step="0.5" id="reabCantidad" class="input-control" placeholder="Ej. 25.0" required min="0.1" />
-      </div>
+ </div>
       <div style="margin-bottom: 18px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo</label>
         <input type="text" id="reabMotivo" class="input-control" value="Compra recibida en planta" />
-      </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalReabastecer()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Registrar entrada</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
-<!-- MODAL SALIDA INSUMO (RF05) -->
+<!-- MODAL SALIDA INSUMO -->
 <div id="modalSalidaInsumo" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:440px;">
-    <div class="module-tag">ALMACÉN · RF05</div>
+    <div class="module-tag">ALMACÉN</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar salida de insumo</h2>
     <form onsubmit="ejecutarSalidaInsumo(event)">
       <div style="margin-bottom: 14px;">
@@ -445,28 +443,28 @@
           {% for ins in insumos %}
           <option value="{{ ins.id }}">{{ ins.nombre }} (Disponible: {{ ins.actual }} {{ ins.unidad }})</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Cantidad a retirar</label>
         <input type="number" step="0.5" id="salCantidad" class="input-control" placeholder="Ej. 5.0" required min="0.1" />
-      </div>
+ </div>
       <div style="margin-bottom: 18px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo</label>
         <input type="text" id="salMotivo" class="input-control" value="Uso en producción diaria" required />
-      </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalSalidaInsumo()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Registrar salida</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
-<!-- MODAL DISTRIBUCIÓN A SUCURSAL (RF06 / RN10) -->
+<!-- MODAL DISTRIBUCIÓN A SUCURSAL -->
 <div id="modalDistribucion" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">DISTRIBUCIÓN DIARIA · RF06 / RN10</div>
+    <div class="module-tag">DISTRIBUCIÓN DIARIA</div>
     <h2 style="font-size: 22px; margin-bottom: 6px;">Programar envío a sucursal</h2>
     <form onsubmit="ejecutarDistribucion(event)">
       <div style="margin-bottom: 12px;">
@@ -475,44 +473,44 @@
           {% for s in sucursales %}
           <option value="{{ s.id }}">{{ s.nombre }} ({{ s.ruta_distribucion }})</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Producto terminado</label>
         <select id="distProductoId" class="select-control" required>
           {% for p in productos %}
           <option value="{{ p.id }}">{{ p.nombre }} (Stock: {{ p.stock }})</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Cantidad de piezas</label>
           <input type="number" id="distPiezas" class="input-control" value="24" min="1" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado</label>
           <select id="distEstado" class="select-control">
             <option value="Programada">Programada</option>
             <option value="En ruta">En ruta</option>
             <option value="Entregada">Entregada</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalDistribucion()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar distribución</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endif %}
 
 {% if puede_solicitar_compra %}
-<!-- MODAL SOLICITUD DE COMPRA (RN05) -->
+<!-- MODAL SOLICITUD DE COMPRA -->
 <div id="modalSolicitudCompra" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">ORDEN DE COMPRA · RN05</div>
+    <div class="module-tag">ORDEN DE COMPRA</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Solicitud de compra de insumos</h2>
     <form onsubmit="ejecutarSolicitudCompra(event)">
       <div style="margin-bottom: 14px;">
@@ -521,30 +519,30 @@
           {% for ins in insumos %}
           <option value="{{ ins.id }}" data-unidad="{{ ins.unidad }}" data-sugerido="{{ ins.sugerido_compra }}">
             {{ ins.nombre }} (Actual: {{ ins.actual }} {{ ins.unidad }}{% if ins.es_critico %} · CRÍTICO{% endif %})
-          </option>
+ </option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Cantidad a solicitar</label>
           <input type="number" step="0.5" id="solCantidad" class="input-control" required min="0.1" />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Unidad</label>
           <input type="text" id="solUnidad" class="input-control" value="kg" readonly style="background: var(--bg-soft);" />
-        </div>
-      </div>
+ </div>
+ </div>
       <div style="margin-bottom: 20px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo</label>
-        <input type="text" id="solMotivo" class="input-control" value="Stock mínimo alcanzado (RN05)" required />
-      </div>
+        <input type="text" id="solMotivo" class="input-control" value="Stock mínimo alcanzado" required />
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalSolicitudCompra()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">🛒 Generar solicitud de compra</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endif %}
 {% endblock %}
@@ -675,7 +673,7 @@ async function ejecutarSalidaInsumo(e) {
   const data = await resp.json();
   if (resp.ok) {
     let msg = `Salida registrada para "${data.insumo}". Nuevo stock: ${data.nuevo_stock}`;
-    if (data.alerta_minimo) msg += '\n\n⚠️ ALERTA (RN05): Este insumo alcanzó su stock mínimo.';
+    if (data.alerta_minimo) msg += '\n\n⚠️ ALERTA: Este insumo alcanzó su stock mínimo.';
     alert(msg);
     window.location.reload();
   } else alert(`Error: ${data.error}`);

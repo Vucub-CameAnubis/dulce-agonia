@@ -155,18 +155,16 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 1 · RED COMERCIAL, MARCA Y FRANQUICIAS (RF11, RF12, RN09, RN10)</div>
+    <div class="module-tag">MÓDULO 1 · RED COMERCIAL, MARCA Y FRANQUICIAS</div>
     <h1 class="page-title">Sucursales, marca y franquicias</h1>
     <p class="page-subtitle">Administra expendios propios, rutas de distribución desde planta, registro de marca y contratos de franquicia.</p>
-  </div>
+ </div>
   {% if puede_gestionar_sucursales %}
   <div style="display:flex; gap:8px; flex-wrap:wrap;">
     <button class="btn btn-outline" onclick="abrirModalMarca()">™️ Registro de marca</button>
     <button class="btn btn-outline" onclick="abrirModalFranquicia()">🤝 + Nueva franquicia</button>
     <button class="btn btn-primary" onclick="abrirModalNuevaSucursal()">+ Nueva sucursal</button>
-  </div>
-  {% else %}
-  <span class="pill pill-amber" style="font-size:12px; padding:7px 11px;">🔒 Alta de sucursales y franquicias reservada a Propietario</span>
+ </div>
   {% endif %}
 </div>
 
@@ -175,22 +173,22 @@
     <div class="kpi-label">SUCURSALES ACTIVAS</div>
     <div class="kpi-value">{{ num_activas }} <span style="font-size:14px; font-family:'Inter',sans-serif; color:var(--text-muted); font-weight:400;">de {{ sucursales|length }}</span></div>
     <div class="kpi-meta">{{ num_proyectadas }} en planeación / apertura</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">RADIO DE COBERTURA</div>
     <div class="kpi-value">12.5 km</div>
     <div class="kpi-meta">Expansión Plaza Oriente a 15 km</div>
-  </div>
+ </div>
   <div class="card">
-    <div class="kpi-label">REGISTRO DE MARCA (RF11)</div>
+    <div class="kpi-label">REGISTRO DE MARCA</div>
     <div class="kpi-value" style="font-size:22px;">{{ marca.estatus if marca else 'En trámite' }}</div>
     <div class="kpi-meta" style="color:var(--green-primary);">{{ marca.numero_registro if marca else 'Pendiente' }}</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">FRANQUICIAS REGISTRADAS</div>
     <div class="kpi-value">{{ franquicias|length }}</div>
-    <div class="kpi-meta" style="color:var(--amber-text);">Control contractual RN09</div>
-  </div>
+    <div class="kpi-meta" style="color:var(--amber-text);">Contratos de franquicia</div>
+ </div>
 </div>
 
 <div class="grid-2-1" style="margin-bottom: 20px;">
@@ -199,11 +197,11 @@
       <div>
         <div class="module-tag">EXPENDIOS</div>
         <h2 style="font-size: 20px;">Red actual</h2>
-      </div>
+ </div>
       <button type="button" onclick="abrirModalMapa()" class="btn btn-outline" style="font-size:12px; padding: 4px 10px; cursor:pointer;">
         🗺️ Ver mapa ›
-      </button>
-    </div>
+ </button>
+ </div>
     <table class="data-table">
       <tbody>
         {% for s in sucursales %}
@@ -215,28 +213,28 @@
                 <strong>{{ s.nombre }}</strong>
                 <div style="font-size:11px; color:var(--text-muted);">
                   {{ s.direccion }} · {{ s.distancia_planta_km }} km de planta · {{ s.ruta_distribucion }}
-                </div>
+ </div>
                 <div style="font-size:10px; margin-top:3px; display:flex; gap:6px;">
                   <span class="pill {% if s.estado == 'Proyectada' %}pill-amber{% else %}pill-green{% endif %}" style="font-size:10px;">{{ s.estado }}</span>
                   <span class="pill pill-gray" style="font-size:10px;">{% if s.franquiciatario %}Franquicia: {{ s.franquiciatario }}{% else %}Sucursal propia{% endif %}</span>
-                </div>
-              </div>
-            </div>
-          </td>
+ </div>
+ </div>
+ </div>
+ </td>
           <td style="text-align:right;">
             <strong>${{ "{:,}".format(s.ventas) }}</strong>
             <div style="font-size:11px; color:var(--text-muted);">esta semana ({{ s.meta }}% meta)</div>
-          </td>
+ </td>
           <td style="width:24px; text-align:right;">
             <button type="button" onclick="centrarEnMapa({{ s.id }})" style="border:none; background:none; cursor:pointer; color:var(--text-muted); font-size:15px;" title="Ubicar en mapa">
               📍
-            </button>
-          </td>
-        </tr>
+ </button>
+ </td>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 
   <div class="card">
     <div class="module-tag">EXPANSIÓN</div>
@@ -247,52 +245,52 @@
       <div>
         <strong style="font-size:13px; color:var(--green-primary);">● Estudio de ubicación</strong>
         <div style="font-size:11px; color:var(--text-muted);">Completado</div>
-      </div>
+ </div>
       <div>
         <strong style="font-size:13px; color:var(--green-primary);">● Contrato de arrendamiento</strong>
         <div style="font-size:11px; color:var(--text-muted);">Completado</div>
-      </div>
+ </div>
       <div>
         <strong style="font-size:13px; color:var(--amber-text);">◉ Diseño y remodelación</strong>
         <div style="font-size:11px; color:var(--text-muted);">En proceso · 62%</div>
-      </div>
+ </div>
       <div>
         <strong style="font-size:13px; color:var(--text-muted);">○ Contratación y apertura</strong>
         <div style="font-size:11px; color:var(--text-muted);">Pendiente</div>
-      </div>
-    </div>
-  </div>
+ </div>
+ </div>
+ </div>
 </div>
 
-<!-- MARCA Y FRANQUICIAS (RF11 / RN09) -->
+<!-- MARCA Y FRANQUICIAS -->
 <div class="grid-1-1" style="margin-bottom: 20px;">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div>
-        <div class="module-tag">PROPIEDAD INTELECTUAL · RF11</div>
+        <div class="module-tag">PROPIEDAD INTELECTUAL</div>
         <h2 style="font-size:20px;">Registro de marca "{{ marca.nombre_marca if marca else 'Dulce Agonía' }}"</h2>
-      </div>
+ </div>
       {% if puede_gestionar_sucursales %}
       <button type="button" class="btn btn-outline" style="font-size:12px; padding:5px 10px;" onclick="abrirModalMarca()">✏️ Actualizar</button>
       {% endif %}
-    </div>
+ </div>
     <div style="background:var(--bg-soft); padding:14px; border-radius:var(--radius-sm); font-size:13px; display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between;"><span>Estatus ante IMPI:</span><span class="pill {% if marca and marca.estatus == 'Registrada' %}pill-green{% else %}pill-amber{% endif %}">{{ marca.estatus if marca else 'En trámite' }}</span></div>
       <div style="display:flex; justify-content:space-between;"><span>Folio / Registro:</span><strong>{{ marca.numero_registro if marca else '—' }}</strong></div>
       <div><span style="color:var(--text-muted);">Especificación productos estrella:</span><div style="margin-top:4px;">{{ marca.especificacion_estrella if marca else '—' }}</div></div>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
       <div>
-        <div class="module-tag">FRANQUICIATARIOS · RF11 / RN09</div>
+        <div class="module-tag">FRANQUICIATARIOS</div>
         <h2 style="font-size:20px;">Administración de franquicias</h2>
-      </div>
+ </div>
       {% if puede_gestionar_sucursales %}
       <button type="button" class="btn btn-outline" style="font-size:12px; padding:5px 10px;" onclick="abrirModalFranquicia()">+ Nueva franquicia</button>
       {% endif %}
-    </div>
+ </div>
     <table class="data-table">
       <thead>
         <tr>
@@ -300,35 +298,35 @@
           <th>CONTRATO</th>
           <th>ESTADO</th>
           {% if puede_gestionar_sucursales %}<th style="text-align:right;">ACCIÓN</th>{% endif %}
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for f in franquicias %}
         <tr>
           <td>
             <strong>{{ f.franquiciatario }}</strong>
             <div style="font-size:11px; color:var(--text-muted);">{{ f.num_sucursales }} sucursal(es) · {% if f.firmado_propietario %}✓ Firmado por propietario{% else %}Sin firma{% endif %}</div>
-          </td>
+ </td>
           <td>{{ f.contrato or 'Pendiente' }}</td>
           <td>
             {% if f.estado == 'Vigente' %}<span class="pill pill-green">Vigente</span>
             {% elif f.estado == 'Cancelada' %}<span class="pill pill-red">Cancelada</span>
             {% else %}<span class="pill pill-amber">En trámite</span>{% endif %}
-          </td>
+ </td>
           {% if puede_gestionar_sucursales %}
           <td style="text-align:right;">
             <select class="select-control" style="padding:3px 6px; font-size:11px; width:auto;" onchange="actualizarEstadoFranquicia({{ f.id }}, this.value, {{ f.contrato|tojson }}, {{ f.firmado_propietario }})">
               <option value="En trámite" {% if f.estado == 'En trámite' %}selected{% endif %}>En trámite</option>
               <option value="Vigente" {% if f.estado == 'Vigente' %}selected{% endif %}>Vigente</option>
               <option value="Cancelada" {% if f.estado == 'Cancelada' %}selected{% endif %}>Cancelada</option>
-            </select>
-          </td>
+ </select>
+ </td>
           {% endif %}
-        </tr>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 
 <!-- MAPA INTERACTIVO EN PÁGINA (LEAFLET + OPENSTREETMAP) -->
@@ -337,24 +335,24 @@
     <div>
       <div class="module-tag">GEOLOCALIZACIÓN · OPENSTREETMAP</div>
       <h2 style="font-size: 20px;">Mapa de expendios y cobertura</h2>
-    </div>
+ </div>
     <div style="display:flex; flex-wrap:wrap; align-items:center; gap: 10px;">
       <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;">
         <input type="checkbox" id="toggleRadioInline" checked onchange="toggleCobertura('inline', this.checked)" />
         Radio 12.5 km
-      </label>
+ </label>
       <button type="button" onclick="ajustarVistaMapa('inline')" class="btn btn-outline" style="font-size:12px; padding: 5px 10px; cursor:pointer;">
         Ver todas
-      </button>
+ </button>
       <button type="button" onclick="abrirModalMapa()" class="btn btn-primary" style="font-size:12px; padding: 6px 12px; cursor:pointer;">
         ⤢ Ampliar mapa
-      </button>
-    </div>
-  </div>
+ </button>
+ </div>
+ </div>
 
   <div class="mapa-wrapper" style="margin-bottom: 14px;">
     <div id="mapaSucursalesInline" style="width:100%; height: 370px;"></div>
-  </div>
+ </div>
 
   <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
     <div style="display:flex; flex-wrap:wrap; gap: 8px;" id="chipsInline">
@@ -362,18 +360,18 @@
       <button type="button" class="sucursal-chip" data-sucursal-id="{{ s.id }}" onclick="enfocarSucursal('inline', {{ s.id }})">
         <span class="sucursal-chip-dot" style="background: {% if 'Proyectada' in s.nombre %}var(--amber-text){% else %}var(--green-primary){% endif %};"></span>
         <span>{{ "%02d"|format(loop.index) }} · {{ s.nombre }}</span>
-      </button>
+ </button>
       {% endfor %}
-    </div>
+ </div>
     <div style="display:flex; align-items:center; gap: 12px; font-size:11px; color:var(--text-muted);">
       <span style="display:inline-flex; align-items:center; gap:5px;">
         <span style="width:9px; height:9px; border-radius:50%; background:var(--green-primary); display:inline-block;"></span> Operando
-      </span>
+ </span>
       <span style="display:inline-flex; align-items:center; gap:5px;">
         <span style="width:9px; height:9px; border-radius:50%; background:var(--amber-text); display:inline-block;"></span> Proyectada
-      </span>
-    </div>
-  </div>
+ </span>
+ </div>
+ </div>
 </div>
 
 <!-- MODAL NUEVA SUCURSAL -->
@@ -383,13 +381,13 @@
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva sucursal</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
       Agrega un nuevo punto de venta y señala su ubicación en OpenStreetMap.
-    </p>
+ </p>
 
     <form onsubmit="guardarNuevaSucursal(event)">
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la sucursal</label>
         <input type="text" id="sucNombre" class="input-control" placeholder="Ej. Plaza Oriente" required />
-      </div>
+ </div>
 
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Dirección / Ubicación</label>
@@ -397,39 +395,39 @@
           <input type="text" id="sucDireccion" class="input-control" placeholder="Ej. Av. Canal de Tezontle 1520, CDMX" required style="flex:1;" />
           <button type="button" id="btnBuscarDireccion" onclick="buscarDireccionEnMapa()" class="btn btn-outline" style="white-space:nowrap; font-size:12px; padding: 0 12px;">
             🔍 Ubicar
-          </button>
-        </div>
+ </button>
+ </div>
         <div id="geocodeStatus" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
           Haz clic en el mapa o arrastra el marcador para ajustar la ubicación exacta.
-        </div>
-      </div>
+ </div>
+ </div>
 
       <!-- SELECTOR DE UBICACIÓN EN MAPA -->
       <div class="mapa-wrapper" style="margin-bottom: 12px;">
         <div id="mapaPickerSucursal" style="width:100%; height: 210px;"></div>
-      </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
           <label style="display:block; font-size: 11px; font-weight: 600; color:var(--text-muted); margin-bottom: 4px;">Latitud</label>
           <input type="number" step="any" id="sucLatitud" class="input-control" value="19.4326" required onchange="actualizarPickerDesdeInputs()" />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 11px; font-weight: 600; color:var(--text-muted); margin-bottom: 4px;">Longitud</label>
           <input type="number" step="any" id="sucLongitud" class="input-control" value="-99.1332" required onchange="actualizarPickerDesdeInputs()" />
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Distancia a planta (km · RF12)</label>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Distancia a planta (km)</label>
           <input type="number" step="0.1" id="sucDistancia" class="input-control" value="15.0" min="0" required />
-        </div>
+ </div>
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Ruta de distribución (RN10)</label>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Ruta de distribución</label>
           <input type="text" id="sucRuta" class="input-control" value="Ruta 4 · Expansión Oriente" required />
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
@@ -437,10 +435,10 @@
           <select id="sucEstado" class="select-control">
             <option value="Activa">Activa</option>
             <option value="Proyectada">Proyectada (en apertura)</option>
-          </select>
-        </div>
+ </select>
+ </div>
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Asignación de franquicia (RN09)</label>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Asignación de franquicia</label>
           <select id="sucFranquiciaId" class="select-control">
             <option value="">Sucursal propia (sin franquicia)</option>
             {% for f in franquicias %}
@@ -448,100 +446,100 @@
               <option value="{{ f.id }}">{{ f.franquiciatario }} ({{ f.contrato }})</option>
               {% endif %}
             {% endfor %}
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta semanal (piezas)</label>
           <input type="number" id="sucPiezas" class="input-control" value="2800" min="0" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Meta ventas ($ / sem)</label>
           <input type="number" id="sucVentas" class="input-control" value="22000" min="0" required />
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalNuevaSucursal()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar sucursal</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
-<!-- MODAL REGISTRO DE MARCA (RF11) -->
+<!-- MODAL REGISTRO DE MARCA -->
 <div id="modalMarca" onclick="if(event.target===this) cerrarModalMarca()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:500px;">
-    <div class="module-tag">PROPIEDAD INTELECTUAL · RF11</div>
+    <div class="module-tag">PROPIEDAD INTELECTUAL</div>
     <h2 style="font-size:22px; margin-bottom:8px;">Registro de marca Dulce Agonía</h2>
     <form onsubmit="guardarMarca(event)">
       <div style="margin-bottom:12px;">
         <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Nombre de la marca</label>
         <input type="text" id="marcaNombre" class="input-control" value="{{ marca.nombre_marca if marca else 'Dulce Agonía' }}" required />
-      </div>
+ </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Número de registro IMPI</label>
           <input type="text" id="marcaNumero" class="input-control" value="{{ marca.numero_registro if marca else 'IMPI-2026-041892' }}" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Estatus</label>
           <select id="marcaEstatus" class="select-control">
             <option value="Registrada" {% if marca and marca.estatus == 'Registrada' %}selected{% endif %}>Registrada</option>
             <option value="En trámite" {% if marca and marca.estatus == 'En trámite' %}selected{% endif %}>En trámite</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
       <div style="margin-bottom:18px;">
         <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Especificación de productos estrella</label>
         <input type="text" id="marcaEspec" class="input-control" value="{{ marca.especificacion_estrella if marca else '' }}" />
-      </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn btn-outline" onclick="cerrarModalMarca()">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar registro de marca</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
-<!-- MODAL NUEVA FRANQUICIA (RF11 / RN09) -->
+<!-- MODAL NUEVA FRANQUICIA -->
 <div id="modalFranquicia" onclick="if(event.target===this) cerrarModalFranquicia()" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:2000; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">FRANQUICIAS · RF11 / RN09</div>
+    <div class="module-tag">FRANQUICIAS</div>
     <h2 style="font-size:22px; margin-bottom:6px;">Registrar nueva franquicia</h2>
-    <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">RN09: Solo se otorgan franquicias vigentes con marca registrada y contrato firmado por el propietario.</p>
+    <p style="font-size:12px; color:var(--text-muted); margin-bottom:14px;">Solo se otorgan franquicias vigentes con marca registrada y contrato firmado por el propietario.</p>
     <form onsubmit="guardarFranquicia(event)">
       <div style="margin-bottom:12px;">
         <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Nombre del franquiciatario</label>
         <input type="text" id="frqNombre" class="input-control" placeholder="Ej. Grupo Repostero del Valle S.A." required />
-      </div>
+ </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Folio de contrato</label>
           <input type="text" id="frqContrato" class="input-control" placeholder="Ej. FRQ-DA-2026-003" />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size:12px; font-weight:600; margin-bottom:6px;">Estado</label>
           <select id="frqEstado" class="select-control">
             <option value="En trámite">En trámite</option>
             <option value="Vigente">Vigente</option>
             <option value="Cancelada">Cancelada</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
       <div style="margin-bottom:18px;">
         <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-          <input type="checkbox" id="frqFirmado" /> Contrato firmado por el Propietario (RN09)
-        </label>
-      </div>
+          <input type="checkbox" id="frqFirmado" /> Contrato firmado por el Propietario
+ </label>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap:10px;">
         <button type="button" class="btn btn-outline" onclick="cerrarModalFranquicia()">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar franquicia</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
 <!-- MODAL MAPA DE SUCURSALES (AMPLIADO) -->
@@ -551,21 +549,21 @@
       <div>
         <div class="module-tag">GEOLOCALIZACIÓN · LEAFLET &amp; OPENSTREETMAP</div>
         <h2 style="font-size: 22px;">Mapa de expendios y cobertura</h2>
-      </div>
+ </div>
       <div style="display:flex; align-items:center; gap: 10px;">
         <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;">
           <input type="checkbox" id="toggleRadioModal" checked onchange="toggleCobertura('modal', this.checked)" />
           Radio 12.5 km
-        </label>
+ </label>
         <button type="button" onclick="ajustarVistaMapa('modal')" class="btn btn-outline" style="padding: 5px 10px; font-size:12px;">Ver todas</button>
         <button type="button" onclick="cerrarModalMapa()" class="btn btn-outline" style="padding: 5px 10px;">✕ Cerrar</button>
-      </div>
-    </div>
+ </div>
+ </div>
 
     <!-- MAPA LEAFLET INTERACTIVO -->
     <div class="mapa-wrapper" style="margin-bottom: 16px;">
       <div id="mapaSucursalesModal" style="width:100%; height: 420px;"></div>
-    </div>
+ </div>
 
     <!-- TARJETAS INTERACTIVAS PARA ENFOCAR CADA SUCURSAL -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 18px;" id="cardsModalSucursales">
@@ -585,18 +583,18 @@
           <span class="pill pill-green">Operando</span>
           {% endif %}
           <strong style="color: var(--text-main);">${{ "{:,}".format(s.ventas) }}</strong>
-        </div>
-      </button>
+ </div>
+ </button>
       {% endfor %}
-    </div>
+ </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
       <span style="font-size: 11px; color: var(--text-muted);">
         Haz clic en cualquier sucursal o marcador para ver ventas semanales, meta y dirección.
-      </span>
+ </span>
       <button type="button" onclick="cerrarModalMapa()" class="btn btn-primary">Entendido</button>
-    </div>
-  </div>
+ </div>
+ </div>
 </div>
 {% endblock %}
 
@@ -658,12 +656,12 @@ function crearPopupHTML(s) {
       <div class="mapa-popup-addr">${escapeHtml(s.direccion)}</div>
       <div style="font-size: 11px; color: #6E7671; margin-bottom: 6px;">
         Producción: <strong>${piezasFmt} pzas/sem</strong> · Meta: <strong>${s.meta}%</strong>
-      </div>
+ </div>
       <div class="mapa-popup-meta">
         <span class="pill ${pillClass}">${estado}</span>
         <strong>$${ventasFmt}/sem</strong>
-      </div>
-    </div>
+ </div>
+ </div>
   `;
 }
 

@@ -64,14 +64,14 @@ function renderCarrito() {
         <div>
           <div style="font-size: 13px; font-weight: 600;">${item.nombre}</div>
           <div style="font-size: 11px; color: var(--text-muted);">$${item.precio.toFixed(2)} c/u</div>
-        </div>
+ </div>
         <div style="display:flex; align-items:center; gap: 8px;">
           <button type="button" onclick="cambiarCantidad(${item.id}, -1)" class="btn btn-outline" style="padding: 2px 8px;">-</button>
           <strong style="font-size: 13px; min-width: 18px; text-align:center;">${item.cantidad}</strong>
           <button type="button" onclick="cambiarCantidad(${item.id}, 1)" class="btn btn-outline" style="padding: 2px 8px;">+</button>
           <strong style="font-size: 13px; min-width: 62px; text-align:right;">$${subtotal.toFixed(2)}</strong>
-        </div>
-      </div>
+ </div>
+ </div>
     `;
   }).join('');
 
@@ -171,8 +171,8 @@ async function guardarCorteCaja() {
     if (resp.ok) {
       const signo = data.diferencia >= 0 ? '+' : '';
       const avisoInv = data.requiere_investigacion
-        ? '\n\n⚠️ AVISO (RN03): Existe diferencia en el arqueo. Se registró para investigación.'
-        : '\n\n✓ Caja cuadrada. Las ventas del turno quedaron bloqueadas (RNF08).';
+        ? '\n\n⚠️ AVISO: Existe diferencia en el arqueo. Se registró para investigación.'
+        : '\n\n✓ Caja cuadrada. Las ventas del turno quedaron bloqueadas.';
       alert(`Corte de caja #${data.corte_id} registrado con éxito.\n` +
             `Esperado en sistema: $${data.esperado.toFixed(2)}\n` +
             `Contado en físico:  $${data.contado.toFixed(2)}\n` +

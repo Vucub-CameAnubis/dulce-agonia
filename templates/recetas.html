@@ -5,24 +5,22 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN (RF10 / RN08)</div>
+    <div class="module-tag">MÓDULO 2 · PRODUCCIÓN</div>
     <h1 class="page-title">Catálogo de productos y recetas</h1>
     <p class="page-subtitle">Administra productos de mostrador, fórmulas maestras y especificaciones de productos estrella para franquicias.</p>
-  </div>
+ </div>
   {% if rol_actual == 'Gerente de producción' %}
   <div style="display:flex; gap:10px; flex-wrap:wrap;">
     <button class="btn btn-outline" onclick="abrirModalNuevoProducto()">+ Nuevo producto</button>
     <button class="btn btn-primary" onclick="abrirModalReceta()">+ Nueva receta</button>
-  </div>
-  {% else %}
-  <span class="pill pill-amber" style="font-size: 12px; padding: 8px 12px;">🔒 Edición reservada a Gerente de producción (RN08)</span>
+ </div>
   {% endif %}
 </div>
 
 {% if rol_actual != 'Gerente de producción' %}
 <div style="background: var(--amber-soft); border: 1px solid var(--amber-active); color: var(--amber-text); padding: 12px 16px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
   <span style="font-size: 16px;">🔒</span>
-  <span><strong>Catálogo protegido (RN08):</strong> Las recetas y especificaciones de los productos estrella solo pueden ser creadas o modificadas por el <strong>Gerente de producción</strong>. Tu sesión actual (<em>{{ session.get('user_role_label', rol_actual) }}</em>) está en modo de solo lectura.</span>
+  <span><strong>Catálogo protegido:</strong> Las recetas y especificaciones de los productos estrella solo pueden ser creadas o modificadas por el <strong>Gerente de producción</strong>. Tu sesión actual (<em>{{ session.get('user_role_label', rol_actual) }}</em>) está en modo de solo lectura.</span>
 </div>
 {% endif %}
 
@@ -43,10 +41,10 @@
         <option value="Pan dulce">Pan dulce</option>
         <option value="Pan blanco">Pan blanco</option>
         <option value="Repostería">Repostería</option>
-      </select>
-    </div>
+ </select>
+ </div>
     <span style="font-size: 12px; color: var(--text-muted);"><strong id="totalRecetasVisibles">{{ recetas|length }}</strong> recetas registradas</span>
-  </div>
+ </div>
 
   <div class="card">
     <table class="data-table">
@@ -59,8 +57,8 @@
           <th>COSTO / LOTE</th>
           <th>ESTADO</th>
           <th style="text-align: right;">ACCIONES</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody id="tablaRecetas">
         {% for r in recetas %}
         <tr class="fila-receta" data-nombre="{{ r.nombre|lower }}" data-categoria="{{ r.categoria }}">
@@ -73,16 +71,16 @@
                 {% if r.especificaciones %}
                 <div style="font-size: 11px; color: var(--green-primary); margin-top:2px;">{{ r.especificaciones }}</div>
                 {% endif %}
-              </div>
-            </div>
-          </td>
+ </div>
+ </div>
+ </td>
           <td>
             {% if r.producto_vinculado %}
               <span style="font-size: 13px;">{{ r.producto_vinculado }}</span>
             {% else %}
               <span style="font-size: 11px; color: var(--text-muted);">Sin vincular</span>
             {% endif %}
-          </td>
+ </td>
           <td>{{ r.rendimiento }}</td>
           <td><span class="pill pill-amber" style="font-size: 11px;">{{ r.num_ingredientes }} ingredientes</span></td>
           <td><strong>${{ "{:,.2f}".format(r.costo_lote) }}</strong></td>
@@ -92,35 +90,35 @@
             {% else %}
               <span class="pill pill-gray">Borrador</span>
             {% endif %}
-          </td>
+ </td>
           <td style="text-align: right;">
             {% if rol_actual == 'Gerente de producción' %}
             <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; border-radius: 6px;" onclick="abrirModalEditarReceta({{ r.id }})">
               ✏️ Editar
-            </button>
+ </button>
             {% else %}
             <span style="font-size: 11px; color: var(--text-muted);">Solo lectura</span>
             {% endif %}
-          </td>
-        </tr>
+ </td>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 
-<!-- ================= VISTA 2: CATÁLOGO DE PRODUCTOS (RF10) ================= -->
+<!-- ================= VISTA 2: CATÁLOGO DE PRODUCTOS ================= -->
 <div id="seccionProductos" style="display:none;">
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
       <div>
-        <div class="module-tag">CATÁLOGO DE VENTA (RF10)</div>
+        <div class="module-tag">CATÁLOGO DE VENTA</div>
         <h2 style="font-size: 20px;">Productos registrados y especificaciones de franquicia</h2>
-      </div>
+ </div>
       {% if rol_actual == 'Gerente de producción' %}
       <button type="button" class="btn btn-primary" onclick="abrirModalNuevoProducto()">+ Nuevo producto</button>
       {% endif %}
-    </div>
+ </div>
     <table class="data-table">
       <thead>
         <tr>
@@ -130,8 +128,8 @@
           <th>STOCK MOSTRADOR</th>
           <th>ESPECIFICACIONES</th>
           <th style="text-align:right;">ACCIONES</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for p in productos %}
         <tr>
@@ -146,18 +144,18 @@
             {% else %}
             <span style="font-size:11px; color:var(--text-muted);">Solo lectura</span>
             {% endif %}
-          </td>
-        </tr>
+ </td>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 
 <!-- MODAL PRODUCTO (CREAR / EDITAR) -->
 <div id="modalProducto" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:60; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:500px;">
-    <div class="module-tag">CATÁLOGO DE PRODUCTOS · RF10</div>
+    <div class="module-tag">CATÁLOGO DE PRODUCTOS</div>
     <h2 id="tituloModalProducto" style="font-size: 22px; margin-bottom: 6px;">Registrar nuevo producto</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Define nombre, tipo, precio y especificaciones (incluyendo productos estrella para franquicias).</p>
     <form onsubmit="guardarProducto(event)">
@@ -165,7 +163,7 @@
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre del producto</label>
         <input type="text" id="prodNombre" class="input-control" placeholder="Ej. Cuerno relleno de zarzamora" required />
-      </div>
+ </div>
       <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 12px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Tipo / Categoría</label>
@@ -174,43 +172,43 @@
             <option value="Pan dulce">Pan dulce</option>
             <option value="Pan blanco">Pan blanco</option>
             <option value="Repostería">Repostería</option>
-          </select>
-        </div>
+ </select>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Precio ($)</label>
           <input type="number" step="0.50" min="0.50" id="prodPrecio" class="input-control" value="25.00" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Stock inicial</label>
           <input type="number" min="0" id="prodStock" class="input-control" value="20" required />
-        </div>
-      </div>
+ </div>
+ </div>
       <div style="margin-bottom: 18px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificaciones (estándar de calidad / franquicia)</label>
         <input type="text" id="prodEspec" class="input-control" placeholder="Ej. Peso 85g, 28g relleno artesanal, horneado a 185°C" />
-      </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalProducto()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar producto</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
 <!-- MODAL NUEVA RECETA -->
 <div id="modalReceta" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px; overflow-y:auto;">
   <div class="card" style="width:100%; max-width:520px; margin:auto;">
-    <div class="module-tag">ESTANDARIZACIÓN · RN08</div>
+    <div class="module-tag">ESTANDARIZACIÓN</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Registrar nueva receta</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 18px;">
       Define la fórmula para producción y cálculo de costos.
-    </p>
+ </p>
 
     <form id="formNuevaReceta" onsubmit="guardarNuevaReceta(event)">
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la receta</label>
         <input type="text" id="recetaNombre" class="input-control" placeholder="Ej. Chocolatín artesanal" required />
-      </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
@@ -220,32 +218,32 @@
             <option value="Pan dulce">Pan dulce</option>
             <option value="Pan blanco">Pan blanco</option>
             <option value="Repostería">Repostería</option>
-          </select>
-        </div>
+ </select>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rendimiento (piezas)</label>
           <input type="number" id="recetaRendimiento" class="input-control" value="24" min="1" required />
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Costo estimado / lote ($)</label>
           <input type="number" step="0.50" id="recetaCosto" class="input-control" value="35.00" />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado inicial</label>
           <select id="recetaEstado" class="select-control">
             <option value="Activa">Activa</option>
             <option value="Borrador">Borrador</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
 
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificación técnica / franquicia</label>
         <input type="text" id="recetaEspec" class="input-control" placeholder="Ej. Temperatura 185°C · 18 min · estándar franquicia" />
-      </div>
+ </div>
 
       <div style="margin-bottom: 20px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta</label>
@@ -254,15 +252,15 @@
           {% for p in productos %}
           <option value="{{ p.id }}">{{ p.nombre }}</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
 
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalReceta()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Guardar receta</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 
 <!-- MODAL EDITAR RECETA -->
@@ -270,11 +268,11 @@
   <div class="card" style="width:100%; max-width:640px; max-height:92vh; overflow-y:auto; margin:auto;">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
       <div>
-        <div class="module-tag">MODIFICAR FÓRMULA · RN08</div>
+        <div class="module-tag">MODIFICAR FÓRMULA</div>
         <h2 style="font-size: 22px; margin-top: 4px;">Editar Receta</h2>
-      </div>
+ </div>
       <button type="button" onclick="cerrarModalEditarReceta()" style="background:none; border:none; font-size:24px; cursor:pointer; color:var(--text-muted); line-height:1;">&times;</button>
-    </div>
+ </div>
 
     <form id="formEditarReceta" onsubmit="guardarEdicionReceta(event)">
       <input type="hidden" id="editRecetaId" />
@@ -282,7 +280,7 @@
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre de la receta</label>
         <input type="text" id="editRecetaNombre" class="input-control" required />
-      </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
@@ -292,35 +290,35 @@
             <option value="Pan dulce">Pan dulce</option>
             <option value="Pan blanco">Pan blanco</option>
             <option value="Repostería">Repostería</option>
-          </select>
-        </div>
+ </select>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rendimiento (piezas por lote)</label>
           <input type="number" id="editRecetaRendimiento" class="input-control" min="1" required />
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px;">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
             <label style="font-size: 12px; font-weight: 600;">Costo / lote ($ MXN)</label>
             <button type="button" onclick="recalcularCostoPorIngredientes()" style="background:none; border:none; color:var(--green-primary); font-size:11px; cursor:pointer; font-weight:600;">⚡ Autocalcular</button>
-          </div>
+ </div>
           <input type="number" step="0.10" id="editRecetaCosto" class="input-control" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Estado de la receta</label>
           <select id="editRecetaEstado" class="select-control">
             <option value="Activa">Activa</option>
             <option value="Borrador">Borrador</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
 
       <div style="margin-bottom: 14px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Especificaciones técnicas (franquicias)</label>
         <input type="text" id="editRecetaEspec" class="input-control" />
-      </div>
+ </div>
 
       <div style="margin-bottom: 18px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Vincular a producto de venta</label>
@@ -329,38 +327,38 @@
           {% for p in productos %}
           <option value="{{ p.id }}">{{ p.nombre }}</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
 
       <div style="border-top: 1px solid var(--border-color); padding-top: 14px; margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
           <div>
             <label style="font-size: 12px; font-weight: 700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">
               Ingredientes necesarios por lote
-            </label>
+ </label>
             <div style="font-size: 11px; color: var(--text-muted);">Se descuentan del almacén al producir.</div>
-          </div>
+ </div>
           <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px;" onclick="agregarFilaIngredienteEdit()">
             + Agregar insumo
-          </button>
-        </div>
+ </button>
+ </div>
         <div id="contenedorIngredientesEdit" style="display:flex; flex-direction:column; gap:8px;"></div>
         <div id="sinIngredientesMsg" style="display:none; text-align:center; padding:18px; color:var(--text-muted); font-size:12px; background:var(--bg-soft); border-radius:8px;">
           Esta receta aún no tiene ingredientes asignados. Haz clic en <strong>+ Agregar insumo</strong>.
-        </div>
-      </div>
+ </div>
+ </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; border-top: 1px solid var(--border-color); padding-top: 16px;">
         <button type="button" onclick="eliminarRecetaActual()" class="btn" style="background:var(--terracotta-soft); color:var(--terracotta); font-size:12px;">
           🗑️ Eliminar
-        </button>
+ </button>
         <div style="display:flex; gap: 10px;">
           <button type="button" onclick="cerrarModalEditarReceta()" class="btn btn-outline">Cancelar</button>
           <button type="submit" class="btn btn-primary">Guardar cambios</button>
-        </div>
-      </div>
-    </form>
-  </div>
+ </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endblock %}
 
@@ -485,7 +483,7 @@ function agregarFilaIngredienteEdit(insumoId = null, cantidad = 1.0) {
     <div style="display:flex; align-items:center; gap:4px;">
       <input type="number" step="0.01" min="0.01" class="input-control inp-cantidad" value="${cantidad}" oninput="recalcularCostoPorIngredientes()" required />
       <span class="lbl-unidad" style="font-size:11px; color:var(--text-muted); min-width:24px;">kg</span>
-    </div>
+ </div>
     <span class="lbl-subtotal" style="font-size:12px; font-weight:600; min-width:60px; text-align:right;">$0.00</span>
     <button type="button" class="btn" style="padding:6px 8px; background:var(--terracotta-soft); color:var(--terracotta); border-radius:6px;" onclick="eliminarFilaIngrediente(this)">✕</button>
   `;

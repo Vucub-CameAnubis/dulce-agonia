@@ -5,16 +5,16 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 1 · INTELIGENCIA (RF02 / RF13)</div>
+    <div class="module-tag">MÓDULO 1 · INTELIGENCIA</div>
     <h1 class="page-title">Reportes gerenciales y estadístico semanal</h1>
     <p class="page-subtitle">Consulta ventas, producción, inventario y nómina filtrables por fecha y sucursal.</p>
-  </div>
+ </div>
   <a href="{{ url_for('api_exportar_reporte', sucursal_id=sucursal_filtro or '', fecha_inicio=fecha_inicio, fecha_fin=fecha_fin) }}" class="btn btn-primary" title="Descargar reporte filtrado en CSV">
     📥 Exportar reporte CSV
-  </a>
+ </a>
 </div>
 
-<!-- FILTROS FUNCIONALES POR SUCURSAL Y FECHA (RF13) -->
+<!-- FILTROS FUNCIONALES POR SUCURSAL Y FECHA -->
 <form method="GET" action="{{ url_for('reportes') }}" class="card" style="margin-bottom: 18px; padding: 14px 18px; display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between;">
   <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
     <div>
@@ -24,37 +24,37 @@
         {% for s in todas_sucursales %}
         <option value="{{ s.id }}" {% if sucursal_filtro == s.id %}selected{% endif %}>{{ s.nombre }}</option>
         {% endfor %}
-      </select>
-    </div>
+ </select>
+ </div>
     <div>
       <label style="display:block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">DESDE</label>
       <input type="date" name="fecha_inicio" value="{{ fecha_inicio }}" class="input-control" style="width: 165px;" />
-    </div>
+ </div>
     <div>
       <label style="display:block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">HASTA</label>
       <input type="date" name="fecha_fin" value="{{ fecha_fin }}" class="input-control" style="width: 165px;" />
-    </div>
+ </div>
     <button type="submit" class="btn btn-primary" style="padding: 9px 16px;">🔍 Consultar</button>
     {% if sucursal_filtro or fecha_inicio or fecha_fin %}
     <a href="{{ url_for('reportes') }}" class="btn btn-outline" style="padding: 9px 12px;">Limpiar filtros</a>
     {% endif %}
-  </div>
+ </div>
 </form>
 
-<!-- 4 PESTAÑAS RF13: VENTAS, PRODUCCIÓN, INVENTARIO, NÓMINA -->
+<!-- 4 PESTAÑAS VENTAS, PRODUCCIÓN, INVENTARIO, NÓMINA -->
 <div style="display:flex; gap: 8px; flex-wrap:wrap; margin-bottom: 18px;">
   <button type="button" id="tabBtnVentas" onclick="cambiarTabReporte('ventas')" class="btn btn-primary" style="padding: 8px 16px;">
     🛒 Ventas y Estadístico
-  </button>
+ </button>
   <button type="button" id="tabBtnProduccion" onclick="cambiarTabReporte('produccion')" class="btn btn-outline" style="padding: 8px 16px;">
     🥖 Producción
-  </button>
+ </button>
   <button type="button" id="tabBtnInventario" onclick="cambiarTabReporte('inventario')" class="btn btn-outline" style="padding: 8px 16px;">
     📦 Inventario
-  </button>
+ </button>
   <button type="button" id="tabBtnPersonal" onclick="cambiarTabReporte('personal')" class="btn btn-outline" style="padding: 8px 16px;">
     🕒 Nómina y Personal
-  </button>
+ </button>
 </div>
 
 <!-- ================= 1. REPORTE DE VENTAS & ESTADÍSTICO SEMANAL ================= -->
@@ -64,27 +64,27 @@
       <div class="kpi-label">INGRESO CONSOLIDADO</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.ventas.ingreso_total) }}</div>
       <div class="kpi-meta">{% if sucursal_filtro %}Sucursal filtrada{% else %}Todas las sucursales{% endif %}</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">VENTAS POS EN RANGO</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.ventas.ventas_pos_filtradas) }}</div>
       <div class="kpi-meta">{{ kpis.ventas.tickets_filtrados }} tickets · {{ kpis.ventas.piezas_filtradas }} piezas</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">TICKET PROMEDIO</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.ventas.ticket_promedio) }}</div>
       <div class="kpi-meta">Basado en ventas filtradas</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">HORAS EXTRA AUTORIZADAS</div>
       <div class="kpi-value">{{ kpis.ventas.horas_extra }}</div>
       <div class="kpi-meta warn">Acumulado aprobado</div>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="grid-2-1" style="margin-bottom: 20px;">
     <div class="card">
-      <div class="module-tag">ESTADÍSTICO POR TIPO DE PRODUCTO (RF01 / RF02)</div>
+      <div class="module-tag">ESTADÍSTICO POR TIPO DE PRODUCTO</div>
       <h2 style="font-size: 20px; margin-bottom: 14px;">Piezas y monto por categoría</h2>
       {% if kpis.ventas.por_tipo %}
       <table class="data-table">
@@ -93,24 +93,24 @@
             <th>TIPO DE PRODUCTO</th>
             <th>PIEZAS VENDIDAS</th>
             <th style="text-align:right;">MONTO</th>
-          </tr>
-        </thead>
+ </tr>
+ </thead>
         <tbody>
           {% for t in kpis.ventas.por_tipo %}
           <tr>
             <td><strong>{{ t.tipo }}</strong></td>
             <td><span class="pill pill-green">{{ t.piezas }} pzas.</span></td>
             <td style="text-align:right;"><strong>${{ "{:,.2f}".format(t.monto) }}</strong></td>
-          </tr>
+ </tr>
           {% endfor %}
-        </tbody>
-      </table>
+ </tbody>
+ </table>
       {% else %}
       <p style="font-size:13px; color:var(--text-muted); padding: 28px 0; text-align:center;">
         No hay tickets POS registrados en el rango de fechas seleccionado.
-      </p>
+ </p>
       {% endif %}
-    </div>
+ </div>
 
     <div class="card">
       <div class="module-tag">RANKING SEMANAL</div>
@@ -121,13 +121,13 @@
           <div style="display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 6px;">
             <span><span style="color:var(--text-light); margin-right:8px;">0{{ loop.index }}</span> {{ s.nombre }}</span>
             <strong>${{ "{:,.0f}".format(s.ventas) }} ({{ "{:,}".format(s.piezas) }} pzas)</strong>
-          </div>
+ </div>
           <div class="bar-track"><div class="bar-fill" style="width: {{ s.meta }}%;"></div></div>
-        </div>
+ </div>
         {% endfor %}
-      </div>
-    </div>
-  </div>
+ </div>
+ </div>
+ </div>
 </div>
 
 <!-- ================= 2. REPORTE DE PRODUCCIÓN ================= -->
@@ -137,23 +137,23 @@
       <div class="kpi-label">PIEZAS HORNEADAS</div>
       <div class="kpi-value">{{ "{:,}".format(kpis.produccion.piezas_horneadas) }}</div>
       <div class="kpi-meta">Piezas registradas en órdenes</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">LOTES TOTALES</div>
       <div class="kpi-value">{{ kpis.produccion.lotes_totales }}</div>
       <div class="kpi-meta">Órdenes de producción</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">COSTO MATERIA PRIMA</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.produccion.costo_materia_prima) }}</div>
       <div class="kpi-meta">Consumo en ingredientes</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">EFICIENCIA DE HORNO</div>
       <div class="kpi-value">{{ kpis.produccion.eficiencia }}</div>
       <div class="kpi-meta" style="color:var(--green-primary);">Aprovechamiento de merma</div>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="card">
     <div class="module-tag">RENDIMIENTO</div>
@@ -164,45 +164,45 @@
           <th>RECETA</th>
           <th>LOTES ELABORADOS</th>
           <th>PIEZAS PRODUCIDAS</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for r in kpis.produccion.top_recetas %}
         <tr>
           <td><strong>{{ r.nombre }}</strong></td>
           <td>{{ r.lotes }} lotes</td>
           <td><span class="pill pill-green">{{ r.piezas }} pzas.</span></td>
-        </tr>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 
-<!-- ================= 3. REPORTE DE INVENTARIO (RF13) ================= -->
+<!-- ================= 3. REPORTE DE INVENTARIO ================= -->
 <div id="vistaReporteInventario" style="display: none;">
   <div class="kpi-grid">
     <div class="card">
       <div class="kpi-label">INSUMOS REGISTRADOS</div>
       <div class="kpi-value">{{ kpis.inventario.total_insumos }}</div>
       <div class="kpi-meta">Materias primas activas</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">EN STOCK CRÍTICO</div>
       <div class="kpi-value {% if kpis.inventario.criticos > 0 %}text-terracotta{% endif %}">{{ kpis.inventario.criticos }}</div>
       <div class="kpi-meta warn">Al mínimo o por debajo</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">VALOR DEL INVENTARIO</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.inventario.valor_total) }}</div>
       <div class="kpi-meta">Existencia actual × costo</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">ÓRDENES DE COMPRA PENDIENTES</div>
       <div class="kpi-value">{{ kpis.inventario.solicitudes_pendientes }}</div>
       <div class="kpi-meta">Solicitudes por recibir</div>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="card">
     <div class="module-tag">EXISTENCIAS EN ALMACÉN</div>
@@ -215,8 +215,8 @@
           <th>MÍNIMO / MÁXIMO</th>
           <th>ESTADO</th>
           <th style="text-align:right;">VALOR ESTIMADO</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for ins in kpis.inventario.lista %}
         <tr>
@@ -229,13 +229,13 @@
             {% else %}
             <span class="pill pill-green">Óptimo</span>
             {% endif %}
-          </td>
+ </td>
           <td style="text-align:right;"><strong>${{ "{:,.2f}".format(ins.valor) }}</strong></td>
-        </tr>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 
 <!-- ================= 4. REPORTE DE NÓMINA Y PERSONAL ================= -->
@@ -245,23 +245,23 @@
       <div class="kpi-label">TOTAL COLABORADORES</div>
       <div class="kpi-value">{{ kpis.personal.total_colaboradores }}</div>
       <div class="kpi-meta">En nómina activa</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">PRESUPUESTO SEMANAL</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.personal.presupuesto_salarios) }}</div>
-      <div class="kpi-meta">Sueldo base semanal (RN11)</div>
-    </div>
+      <div class="kpi-meta">Sueldo base semanal</div>
+ </div>
     <div class="card">
       <div class="kpi-label">HORAS EXTRA AUTORIZADAS</div>
       <div class="kpi-value">${{ "{:,.2f}".format(kpis.personal.horas_extra_monto) }}</div>
       <div class="kpi-meta warn">Incidencias aprobadas</div>
-    </div>
+ </div>
     <div class="card">
       <div class="kpi-label">PUNTUALIDAD PROMEDIO</div>
       <div class="kpi-value">{{ kpis.personal.asistencia_promedio }}</div>
       <div class="kpi-meta" style="color:var(--green-primary);">Cumplimiento de horario</div>
-    </div>
-  </div>
+ </div>
+ </div>
 
   <div class="card">
     <div class="module-tag">DISTRIBUCIÓN DE TALENTO</div>
@@ -272,19 +272,19 @@
           <th>ÁREA</th>
           <th>EMPLEADOS</th>
           <th style="text-align:right;">NÓMINA SEMANAL BASE</th>
-        </tr>
-      </thead>
+ </tr>
+ </thead>
       <tbody>
         {% for area in kpis.personal.nomina_areas %}
         <tr>
           <td><strong>{{ area.area }}</strong></td>
           <td>{{ area.empleados }} colaboradores</td>
           <td style="text-align:right;"><strong>${{ "{:,.2f}".format(area.monto) }}</strong></td>
-        </tr>
+ </tr>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
+ </tbody>
+ </table>
+ </div>
 </div>
 {% endblock %}
 

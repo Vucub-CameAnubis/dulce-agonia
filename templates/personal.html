@@ -5,10 +5,10 @@
 {% block content %}
 <div class="page-header">
   <div>
-    <div class="module-tag">MÓDULO 3 · PERSONAL, ASISTENCIA Y ROLES (RF07, RF08, RF14, RN06, RN07)</div>
+    <div class="module-tag">MÓDULO 3 · PERSONAL Y ASISTENCIA</div>
     <h1 class="page-title">{% if rol_actual == 'Cajero' %}Mi asistencia y horas extra{% else %}Personal, asistencias y usuarios{% endif %}</h1>
-    <p class="page-subtitle">Control de entrada y salida por turno (RN07), solicitudes de horas extra (RN06), expediente de empleados y roles.</p>
-  </div>
+    <p class="page-subtitle">Control de entrada y salida por turno, solicitudes de horas extra, expediente de empleados y roles.</p>
+ </div>
   <div style="display:flex; gap:10px; flex-wrap:wrap;">
     {% if puede_solicitar_he %}
     <button class="btn btn-outline" onclick="abrirModalHorasExtraPersonal()">🕒 + Solicitar horas extra</button>
@@ -19,15 +19,15 @@
     {% if puede_gestionar_usuarios %}
     <button class="btn btn-outline" onclick="abrirModalNuevoUsuario()">🔐 + Nuevo usuario</button>
     {% endif %}
-  </div>
+ </div>
 </div>
 
-<!-- RELOJ CHECADOR PROPIO (RN07: UNA ENTRADA Y UNA SALIDA POR TURNO) -->
+<!-- RELOJ CHECADOR PROPIO (UNA ENTRADA Y UNA SALIDA POR TURNO) -->
 {% if mi_empleado_id %}
 <div class="card" style="margin-bottom: 22px; background: var(--bg-soft); border-color: var(--green-primary);">
   <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
     <div>
-      <div class="module-tag">MI REGISTRO DE TURNO · RN07</div>
+      <div class="module-tag">MI REGISTRO DE TURNO</div>
       <h2 style="font-size: 20px; margin-bottom: 4px;">Control de entrada y salida de hoy</h2>
       <p style="font-size: 13px; color: var(--text-muted); margin: 0;">
         {% if mi_asistencia %}
@@ -37,32 +37,32 @@
         {% else %}
           Aún no has registrado tu entrada el día de hoy.
         {% endif %}
-      </p>
-    </div>
+ </p>
+ </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap;">
       <button type="button" class="btn btn-primary" onclick="marcarAsistenciaPropia('entrada')"
               {% if mi_asistencia and mi_asistencia.hora_entrada and mi_asistencia.hora_entrada != '—' %}disabled style="opacity:0.55; cursor:not-allowed;"{% endif %}>
         ⏱️ Registrar entrada
-      </button>
+ </button>
       <button type="button" class="btn btn-outline" onclick="marcarAsistenciaPropia('salida')"
               {% if not mi_asistencia or (mi_asistencia.hora_salida and mi_asistencia.hora_salida != '—') %}disabled style="opacity:0.55; cursor:not-allowed;"{% endif %}>
         🚪 Registrar salida
-      </button>
-    </div>
-  </div>
+ </button>
+ </div>
+ </div>
 </div>
 {% endif %}
 
-<!-- AUTORIZACIÓN DE HORAS EXTRA PARA GERENTE DE ÁREA / DIRECTOR (RN06) -->
+<!-- AUTORIZACIÓN DE HORAS EXTRA PARA GERENTE DE ÁREA / DIRECTOR -->
 {% if puede_autorizar_he and solicitudes_por_autorizar %}
 <div class="card" style="margin-bottom: 22px; border-left: 4px solid var(--amber-active);">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
     <div>
-      <div class="module-tag">AUTORIZACIÓN GERENCIAL · RN06</div>
+      <div class="module-tag">AUTORIZACIÓN GERENCIAL</div>
       <h2 style="font-size: 20px;">Horas extra pendientes de autorizar ({{ solicitudes_por_autorizar|length }})</h2>
-    </div>
+ </div>
     <span style="font-size:12px; color:var(--text-muted);">Solo las horas autorizadas se incluyen en nómina.</span>
-  </div>
+ </div>
   <table class="data-table">
     <thead>
       <tr>
@@ -72,8 +72,8 @@
         <th>MOTIVO</th>
         <th>MONTO</th>
         <th style="text-align:right;">AUTORIZACIÓN</th>
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for sol in solicitudes_por_autorizar %}
       <tr>
@@ -85,11 +85,11 @@
         <td style="text-align:right;">
           <button type="button" class="btn" style="padding:5px 10px; background:var(--terracotta-soft); color:var(--terracotta); font-size:12px; margin-right:4px;" onclick="resolverHorasExtra({{ sol.id }}, 'rechazar')">✕ Rechazar</button>
           <button type="button" class="btn" style="padding:5px 10px; background:var(--green-light); color:var(--green-primary); font-size:12px;" onclick="resolverHorasExtra({{ sol.id }}, 'aprobar')">✓ Autorizar</button>
-        </td>
-      </tr>
+ </td>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 {% endif %}
 
@@ -99,22 +99,22 @@
     <div class="kpi-label">COLABORADORES</div>
     <div class="kpi-value">{{ kpis.total_colaboradores }}</div>
     <div class="kpi-meta">{{ kpis.activos_hoy }} con asistencia hoy</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">ASISTENCIA HOY</div>
     <div class="kpi-value">{{ kpis.porcentaje_asistencia }}%</div>
     <div class="kpi-meta">Meta operativa: 85%</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">RETARDOS</div>
     <div class="kpi-value {% if kpis.retardos > 0 %}text-terracotta{% endif %}">{{ kpis.retardos }}</div>
     <div class="kpi-meta warn">Con descuento proporcional en nómina</div>
-  </div>
+ </div>
   <div class="card">
     <div class="kpi-label">AUSENTES / SIN REGISTRO</div>
     <div class="kpi-value">{{ kpis.ausentes }}</div>
-    <div class="kpi-meta muted">Control diario RN07</div>
-  </div>
+    <div class="kpi-meta muted">Control de asistencias diarias</div>
+ </div>
 </div>
 {% endif %}
 
@@ -122,13 +122,13 @@
 <div class="card" style="margin-bottom: 22px;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:12px;">
     <div>
-      <div class="module-tag">REGISTRO DE HOY · RN07</div>
+      <div class="module-tag">REGISTRO DE HOY</div>
       <h2 style="font-size: 20px;">Asistencia por colaborador</h2>
-    </div>
+ </div>
     {% if rol_actual != 'Cajero' %}
     <input type="text" id="buscarEmpleado" class="input-control" placeholder="🔍 Buscar empleado o área..." style="width: 240px;" oninput="filtrarEmpleados()" />
     {% endif %}
-  </div>
+ </div>
 
   <table class="data-table">
     <thead>
@@ -140,8 +140,8 @@
         <th>SALIDA</th>
         <th>ESTADO</th>
         {% if puede_cambiar_estado %}<th style="text-align: center;">CONTROL DE TURNO</th>{% endif %}
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody id="tablaEmpleados">
       {% for e in empleados %}
       <tr class="fila-empleado" data-nombre="{{ e.nombre|lower }}" data-area="{{ e.area|lower }}">
@@ -151,9 +151,9 @@
             <div>
               <strong>{{ e.nombre }}</strong>
               <div style="font-size: 11px; color: var(--text-muted);">{{ e.puesto }}</div>
-            </div>
-          </div>
-        </td>
+ </div>
+ </div>
+ </td>
         <td>{{ e.area }}</td>
         {% if puede_ver_salarios %}<td><strong>${{ "{:,.2f}".format(e.salario_semanal) }}</strong></td>{% endif %}
         <td><strong>{{ e.entrada }}</strong></td>
@@ -166,7 +166,7 @@
           {% else %}
             <span class="pill pill-red">{{ e.estado }}</span>
           {% endif %}
-        </td>
+ </td>
         {% if puede_cambiar_estado %}
         <td style="text-align: center;">
           <div style="display:flex; gap:6px; justify-content:center; align-items:center;">
@@ -174,23 +174,23 @@
               <option value="Presente" {% if e.estado == 'Presente' %}selected{% endif %}>Presente</option>
               <option value="Retardo" {% if e.estado == 'Retardo' %}selected{% endif %}>Retardo</option>
               <option value="Ausente" {% if e.estado in ['Ausente', 'Sin registro'] %}selected{% endif %}>Ausente</option>
-            </select>
+ </select>
             {% if e.entrada != '—' and e.salida == '—' %}
             <button type="button" class="btn btn-outline" style="padding:3px 7px; font-size:10px;" onclick="marcarSalidaEmpleado({{ e.id }})">Salida</button>
             {% endif %}
-          </div>
-        </td>
+ </div>
+ </td>
         {% endif %}
-      </tr>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 
 <!-- MIS SOLICITUDES DE HORAS EXTRA (CAJERO / ENCARGADO) -->
 {% if mi_empleado_id and mis_solicitudes %}
 <div class="card" style="margin-bottom: 22px;">
-  <div class="module-tag">MIS HORAS EXTRA · RN06</div>
+  <div class="module-tag">MIS HORAS EXTRA</div>
   <h2 style="font-size: 20px; margin-bottom: 12px;">Seguimiento de mis solicitudes</h2>
   <table class="data-table">
     <thead>
@@ -200,8 +200,8 @@
         <th>MOTIVO</th>
         <th>MONTO</th>
         <th>ESTADO</th>
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for ms in mis_solicitudes %}
       <tr>
@@ -217,26 +217,26 @@
           {% else %}
           <span class="pill pill-amber">Pendiente de autorización</span>
           {% endif %}
-        </td>
-      </tr>
+ </td>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 {% endif %}
 
-<!-- ADMINISTRACIÓN DE USUARIOS Y ROLES (RF14) -->
+<!-- ADMINISTRACIÓN DE USUARIOS Y ROLES -->
 {% if puede_ver_usuarios %}
 <div class="card">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px; flex-wrap:wrap; gap:10px;">
     <div>
-      <div class="module-tag">SEGURIDAD Y ACCESO DIFERENCIADO · RF14</div>
+      <div class="module-tag">SEGURIDAD Y ACCESO DIFERENCIADO</div>
       <h2 style="font-size: 20px;">Usuarios y roles del sistema</h2>
-    </div>
+ </div>
     {% if puede_gestionar_usuarios %}
     <button type="button" class="btn btn-outline" onclick="abrirModalNuevoUsuario()">🔐 + Nuevo usuario</button>
     {% endif %}
-  </div>
+ </div>
   <table class="data-table">
     <thead>
       <tr>
@@ -245,8 +245,8 @@
         <th>SUCURSAL</th>
         <th>ROL ASIGNADO</th>
         {% if puede_gestionar_usuarios %}<th style="text-align:right;">CAMBIAR ROL</th>{% endif %}
-      </tr>
-    </thead>
+ </tr>
+ </thead>
     <tbody>
       {% for u in usuarios_lista %}
       <tr>
@@ -260,42 +260,42 @@
             {% for r_opt in ['Propietario', 'Gerente de producción', 'Encargado de sucursal', 'Cajero', 'Administración/RH'] %}
             <option value="{{ r_opt }}" {% if u.rol == r_opt %}selected{% endif %}>{{ r_opt }}</option>
             {% endfor %}
-          </select>
-        </td>
+ </select>
+ </td>
         {% endif %}
-      </tr>
+ </tr>
       {% endfor %}
-    </tbody>
-  </table>
+ </tbody>
+ </table>
 </div>
 {% endif %}
 
 {% if puede_crear_empleado %}
-<!-- MODAL NUEVO EMPLEADO (RF07) -->
+<!-- MODAL NUEVO EMPLEADO -->
 <div id="modalEmpleado" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:50; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">RECURSOS HUMANOS · RF07</div>
+    <div class="module-tag">RECURSOS HUMANOS</div>
     <h2 style="font-size: 24px; margin-bottom: 6px;">Nuevo colaborador</h2>
     <form onsubmit="guardarNuevoEmpleado(event)">
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre completo</label>
         <input type="text" id="empNombre" class="input-control" placeholder="Ej. Roberto Sánchez" required />
-      </div>
+ </div>
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Puesto</label>
           <input type="text" id="empPuesto" class="input-control" placeholder="Ej. Panadero / Cajero" required />
-        </div>
+ </div>
         <div>
-          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Área (RF07)</label>
+          <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Área</label>
           <select id="empArea" class="select-control" required>
             <option value="Producción">Producción</option>
             <option value="Ventas">Ventas</option>
             <option value="Distribución">Distribución</option>
             <option value="Administración">Administración</option>
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Sucursal asignada (opcional para planta)</label>
         <select id="empSucursalId" class="select-control">
@@ -303,32 +303,32 @@
           {% for s in sucursales %}
           <option value="{{ s.id }}">{{ s.nombre }}</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Salario semanal ($)</label>
           <input type="number" id="empSalario" class="input-control" value="3200" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Tarifa hora extra ($/h)</label>
           <input type="number" id="empTarifaExtra" class="input-control" value="120" required />
-        </div>
-      </div>
+ </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalEmpleado()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Registrar colaborador</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endif %}
 
 {% if puede_solicitar_he %}
-<!-- MODAL SOLICITAR HORAS EXTRA (RF08 / RN06) -->
+<!-- MODAL SOLICITAR HORAS EXTRA -->
 <div id="modalHorasExtraPersonal" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:55; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:460px;">
-    <div class="module-tag">TIEMPO EXTRA · RN06</div>
+    <div class="module-tag">TIEMPO EXTRA</div>
     <h2 style="font-size: 22px; margin-bottom: 6px;">Solicitar horas extra</h2>
     <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">Queda pendiente hasta que el gerente del área la autorice.</p>
     <form onsubmit="enviarSolicitudHorasExtra(event)">
@@ -339,49 +339,49 @@
           {% for emp in empleados_todos %}
           <option value="{{ emp.id }}" {% if mi_empleado_id == emp.id %}selected{% endif %}>{{ emp.nombre }} ({{ emp.puesto }})</option>
           {% endfor %}
-        </select>
-      </div>
+ </select>
+ </div>
       {% else %}
       <input type="hidden" id="heEmpId" value="{{ mi_empleado_id }}" />
       {% endif %}
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Horas extra trabajadas</label>
         <input type="number" step="0.5" min="0.5" id="heHoras" class="input-control" value="2.0" required />
-      </div>
+ </div>
       <div style="margin-bottom: 18px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Motivo</label>
         <input type="text" id="heMotivo" class="input-control" placeholder="Ej. Cobertura por alta demanda en mostrador" required />
-      </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalHorasExtraPersonal()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Enviar solicitud</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endif %}
 
 {% if puede_gestionar_usuarios %}
-<!-- MODAL NUEVO USUARIO (RF14) -->
+<!-- MODAL NUEVO USUARIO -->
 <div id="modalNuevoUsuario" style="display:none; position:fixed; inset:0; background:rgba(30,36,33,0.55); z-index:55; place-items:center; padding:20px;">
   <div class="card" style="width:100%; max-width:480px;">
-    <div class="module-tag">USUARIOS Y ROLES · RF14</div>
+    <div class="module-tag">USUARIOS Y ROLES</div>
     <h2 style="font-size: 22px; margin-bottom: 6px;">Crear cuenta de usuario</h2>
     <form onsubmit="guardarNuevoUsuario(event)">
       <div style="margin-bottom: 12px;">
         <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Nombre completo</label>
         <input type="text" id="usrNombre" class="input-control" required />
-      </div>
+ </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Correo electrónico</label>
           <input type="email" id="usrEmail" class="input-control" placeholder="nombre@dulceagonia.mx" required />
-        </div>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Contraseña inicial</label>
           <input type="password" id="usrPassword" class="input-control" minlength="6" required />
-        </div>
-      </div>
+ </div>
+ </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:18px;">
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Rol del sistema</label>
@@ -391,8 +391,8 @@
             <option value="Gerente de producción">Gerente de producción</option>
             <option value="Administración/RH">Administración/RH</option>
             <option value="Propietario">Propietario</option>
-          </select>
-        </div>
+ </select>
+ </div>
         <div>
           <label style="display:block; font-size: 12px; font-weight: 600; margin-bottom: 6px;">Empleado vinculado</label>
           <select id="usrEmpleadoId" class="select-control">
@@ -400,15 +400,15 @@
             {% for emp in empleados_todos %}
             <option value="{{ emp.id }}">{{ emp.nombre }}</option>
             {% endfor %}
-          </select>
-        </div>
-      </div>
+ </select>
+ </div>
+ </div>
       <div style="display:flex; justify-content:flex-end; gap: 10px;">
         <button type="button" onclick="cerrarModalNuevoUsuario()" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-primary">Crear usuario</button>
-      </div>
-    </form>
-  </div>
+ </div>
+ </form>
+ </div>
 </div>
 {% endif %}
 {% endblock %}
@@ -488,7 +488,7 @@ async function enviarSolicitudHorasExtra(e) {
   };
   const resp = await fetch('/api/nomina/solicitudes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   const data = await resp.json();
-  if (resp.ok) { alert(`Solicitud enviada por $${data.monto.toFixed(2)}. Pendiente de autorización gerencial (RN06).`); window.location.reload(); }
+  if (resp.ok) { alert(`Solicitud enviada por $${data.monto.toFixed(2)}. Pendiente de autorización gerencial.`); window.location.reload(); }
   else alert(`Error: ${data.error}`);
 }
 

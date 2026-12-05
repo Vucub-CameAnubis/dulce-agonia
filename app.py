@@ -96,7 +96,7 @@ def inject_global_data():
                     "tipo": "info",
                     "icono": "🕒",
                     "titulo": f"{pendientes} solicitud(es) de horas extra",
-                    "detalle": "Pendientes de autorización gerencial (RN06).",
+                    "detalle": "Pendientes de autorización gerencial.",
                 })
 
             # 3. Cortes con diferencia que requieren investigación (RN03)
@@ -115,7 +115,7 @@ def inject_global_data():
                         "tipo": "alerta",
                         "icono": "🔎",
                         "titulo": f"Diferencia en corte #{dc['id']} ({dc['sucursal']})",
-                        "detalle": f"Diferencia de ${dc['diferencia']:+.2f}. Revisión requerida (RN03).",
+                        "detalle": f"Diferencia de ${dc['diferencia']:+.2f}. Revisión requerida.",
                     })
 
             # 4. Última venta registrada
@@ -843,7 +843,7 @@ def api_registrar_venta():
             id_empleado = None
 
     if not sucursal_id:
-        return jsonify({"error": "Sucursal no especificada (RN02)"}), 400
+        return jsonify({"error": "Sucursal no especificada"}), 400
 
     conn = get_db()
     cur = conn.cursor()
@@ -927,7 +927,7 @@ def api_corregir_venta(venta_id):
     motivo = (data.get("motivo") or "").strip()
 
     if not motivo:
-        return jsonify({"error": "Debes especificar el motivo de la corrección gerencial (RNF08)."}), 400
+        return jsonify({"error": "Debes especificar el motivo de la corrección gerencial."}), 400
 
     conn = get_db()
     cur = conn.cursor()
@@ -1098,7 +1098,7 @@ def api_crear_sucursal():
         frq = cur.execute("SELECT * FROM franquicias WHERE id = ?", (franquicia_id,)).fetchone()
         if not frq or frq["estado"] != "Vigente" or not frq["firmado_propietario"]:
             conn.close()
-            return jsonify({"error": "RN09: Solo se puede asignar una sucursal a una franquicia con contrato vigente firmado por el propietario."}), 400
+            return jsonify({"error": "Solo se puede asignar una sucursal a una franquicia con contrato vigente firmado por el propietario."}), 400
 
     cur.execute(
         """
@@ -1177,10 +1177,10 @@ def api_crear_franquicia():
     if estado == "Vigente":
         if not marca_ok:
             conn.close()
-            return jsonify({"error": "RN09: No se puede otorgar una franquicia vigente sin marca registrada."}), 400
+            return jsonify({"error": "No se puede otorgar una franquicia vigente sin marca registrada."}), 400
         if not contrato or not firmado:
             conn.close()
-            return jsonify({"error": "RN09: Una franquicia vigente requiere número de contrato y firma del propietario."}), 400
+            return jsonify({"error": "Una franquicia vigente requiere número de contrato y firma del propietario."}), 400
 
     cur.execute(
         "INSERT INTO franquicias (franquiciatario, contrato, estado, firmado_propietario) VALUES (?, ?, ?, ?)",
@@ -1215,7 +1215,7 @@ def api_actualizar_franquicia(frq_id):
     if estado == "Vigente":
         if not marca_ok or not contrato_final or not firmado:
             conn.close()
-            return jsonify({"error": "RN09: Para activar una franquicia se requiere marca registrada, contrato y firma del propietario."}), 400
+            return jsonify({"error": "Para activar una franquicia se requiere marca registrada, contrato y firma del propietario."}), 400
 
     cur.execute(
         "UPDATE franquicias SET estado = ?, contrato = ?, firmado_propietario = ? WHERE id = ?",
@@ -1946,7 +1946,7 @@ def api_solicitudes_compra():
     rol_actual = canonical_role(session.get("rol"))
     if rol_actual not in ("Encargado de sucursal", "Gerente de producción"):
         conn.close()
-        return jsonify({"error": "RN05: Solo el Encargado de sucursal o Gerente de producción pueden generar solicitudes de compra."}), 403
+        return jsonify({"error": "Solo el Encargado de sucursal o Gerente de producción pueden generar solicitudes de compra."}), 403
 
     data = request.get_json() or {}
     insumo_id = data.get("insumo_id")
@@ -2554,10 +2554,10 @@ def api_asistencia():
     if tipo in ("salida", "checkout") or data.get("hora_salida"):
         if not existente:
             conn.close()
-            return jsonify({"ok": False, "error": "RN07: Debes registrar tu entrada antes de marcar salida."}), 400
+            return jsonify({"ok": False, "error": "Debes registrar tu entrada antes de marcar salida."}), 400
         if existente["hora_salida"] and existente["hora_salida"] not in ("", "—"):
             conn.close()
-            return jsonify({"ok": False, "error": "RN07: Ya registraste tu salida en este turno."}), 400
+            return jsonify({"ok": False, "error": "Ya registraste tu salida en este turno."}), 400
         hora_salida = data.get("hora_salida", hora)
         cur.execute("UPDATE asistencias SET hora_salida = ? WHERE id = ?", (hora_salida, existente["id_asistencia"]))
         conn.commit()
@@ -2573,7 +2573,7 @@ def api_asistencia():
         conn.close()
         return jsonify({
             "ok": False,
-            "error": "RN07: El colaborador ya cuenta con registro de entrada el día de hoy.",
+            "error": "El colaborador ya cuenta con registro de entrada el día de hoy.",
             "existente": dict(existente),
         }), 400
 
@@ -2942,7 +2942,7 @@ def api_aprobar_horas_extra(id):
     )
     conn.commit()
     conn.close()
-    return jsonify({"ok": True, "mensaje": "Horas extra autorizadas correctamente (RN06)."})
+    return jsonify({"ok": True, "mensaje": "Horas extra autorizadas correctamente."})
 
 
 @app.route("/api/nomina/solicitudes/<int:id>/rechazar", methods=["POST"])
